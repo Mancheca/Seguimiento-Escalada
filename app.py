@@ -873,7 +873,7 @@ if seccion == "gym":
         st.markdown("##### 📝 Registro de Series")
         modo_vista = st.radio(
             "Formato de Entrada:",
-            ["🎯 Paso a Paso (Uno a Uno)", "📱 Lista Completa (Tarjetas)", "💻 Hoja de Cálculo"],
+            ["📱 Tarjetas Móviles (Recomendado)", "🎯 Paso a Paso (Uno a Uno)", "💻 Hoja de Cálculo"],
             horizontal=True,
             index=0,
             key="gym_modo_vista"
@@ -906,10 +906,22 @@ if seccion == "gym":
                 st.session_state["seccion_activa"] = "menu"
                 st.rerun()
         else:
+            def sync_serie_change(idx_changed, indices_ejercicio, col_df, key_prefix, propagate_to_rest=False):
+                nuevo_val = st.session_state[f"{key_prefix}_{rutina_id}_{idx_changed}"]
+                df_sesion.at[idx_changed, col_df] = nuevo_val
+                if propagate_to_rest:
+                    for other_idx in indices_ejercicio:
+                        if other_idx != idx_changed:
+                            df_sesion.at[other_idx, col_df] = nuevo_val
+                            st.session_state[f"{key_prefix}_{rutina_id}_{other_idx}"] = nuevo_val
+                st.session_state["gym_editor_df"] = df_sesion
+                guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion)
+
             # Función auxiliar para renderizar los inputs y acciones de un ejercicio
             def render_series_ejercicio(b_nom, ej_nom, prefix):
                 mask_ej = (df_sesion["bloque"] == b_nom) & (df_sesion["ejercicio"] == ej_nom)
                 filas_ej = df_sesion[mask_ej]
+                indices_ej = list(filas_ej.index)
                 esta_guardado = bool(df_sesion[mask_ej]["guardado"].all())
 
                 info_ej = obtener_info_ejercicio(ej_nom)
@@ -923,67 +935,65 @@ if seccion == "gym":
                             st.image(info_ej["diagram"], use_container_width=True)
                         st.info(f"🛡️ **Protección Lumbar L5-S1:**\n\n{info_ej['lumbar_tip']}")
 
-                for idx, row in filas_ej.iterrows():
+                for pos_s, (idx, row) in enumerate(filas_ej.iterrows()):
+                    es_primera_serie = (pos_s == 0)
                     st.markdown("<div style='border-top: 1px solid #283142; margin-top: 6px; padding-top: 6px;'></div>", unsafe_allow_html=True)
                     ult_info = obtener_ultimo_peso_ejercicio(ej_nom, row['serie'])
                     ref_badge = ""
                     if ult_info and ult_info.get("peso_kg", 0) > 0:
                         ref_badge = f"&nbsp;<span style='color: #63B3ED; font-size: 0.78rem; background: rgba(99,179,237,0.12); padding: 2px 7px; border-radius: 4px; font-weight: 500;'>⚡ Última vez: {ult_info['peso_kg']:.1f} kg × {ult_info['reps_reales']} ({ult_info['fecha']})</span>"
 
-                    st.markdown(f"<span style='color: #2ECC71; font-weight: 700; font-size: 0.95rem;'>Serie {row['serie']}</span> <span style='color: #A0AEC0; font-size: 0.85rem;'>(Obj: {row['reps_objetivo']})</span>{ref_badge}", unsafe_allow_html=True)
+                    copy_hint = " <span style='color: #718096; font-size: 0.75rem;'>(se copia al resto de series)</span>" if es_primera_serie and len(indices_ej) > 1 else ""
+                    st.markdown(f"<span style='color: #2ECC71; font-weight: 700; font-size: 0.95rem;'>Serie {row['serie']}</span> <span style='color: #A0AEC0; font-size: 0.85rem;'>(Obj: {row['reps_objetivo']})</span>{ref_badge}{copy_hint}", unsafe_allow_html=True)
 
                     c_rep, c_kg, c_rir = st.columns(3)
                     with c_rep:
-                        n_rep = st.number_input(
+                        st.number_input(
                             "Reps",
                             min_value=0,
                             max_value=300,
                             value=int(row["reps_reales"]),
                             step=1,
-                            key=f"reps_{rutina_id}_{idx}"
+                            key=f"reps_{rutina_id}_{idx}",
+                            on_change=sync_serie_change,
+                            args=(idx, indices_ej, "reps_reales", "reps", es_primera_serie)
                         )
-                        if n_rep != row["reps_reales"]:
-                            df_sesion.at[idx, "reps_reales"] = n_rep
-                            guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion)
 
                     with c_kg:
-                        n_kg = st.number_input(
+                        st.number_input(
                             "Kg",
                             min_value=0.0,
                             max_value=500.0,
                             value=float(row["peso_kg"]),
                             step=0.5,
                             format="%.1f",
-                            key=f"peso_{rutina_id}_{idx}"
+                            key=f"peso_{rutina_id}_{idx}",
+                            on_change=sync_serie_change,
+                            args=(idx, indices_ej, "peso_kg", "peso", es_primera_serie)
                         )
-                        if n_kg != row["peso_kg"]:
-                            df_sesion.at[idx, "peso_kg"] = n_kg
-                            guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion)
 
                     with c_rir:
-                        n_rir = st.number_input(
+                        st.number_input(
                             "RIR",
                             min_value=0,
                             max_value=5,
                             value=int(row["rir"]),
                             step=1,
                             key=f"rir_{rutina_id}_{idx}",
-                            help="Repeticiones en Reserva"
+                            help="Repeticiones en Reserva",
+                            on_change=sync_serie_change,
+                            args=(idx, indices_ej, "rir", "rir", es_primera_serie)
                         )
-                        if n_rir != row["rir"]:
-                            df_sesion.at[idx, "rir"] = n_rir
-                            guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion)
 
                     idx_lumbar = OPCIONES_LUMBAR_GYM.index(row["notas_lumbar"]) if row["notas_lumbar"] in OPCIONES_LUMBAR_GYM else 0
-                    n_lumbar = st.selectbox(
+                    st.selectbox(
                         "🛡️ Control Lumbar L5-S1",
                         options=OPCIONES_LUMBAR_GYM,
                         index=idx_lumbar,
-                        key=f"lumbar_{rutina_id}_{idx}"
+                        key=f"lumbar_{rutina_id}_{idx}",
+                        on_change=sync_serie_change,
+                        args=(idx, indices_ej, "notas_lumbar", "lumbar", es_primera_serie)
                     )
-                    if n_lumbar != row["notas_lumbar"]:
-                        df_sesion.at[idx, "notas_lumbar"] = n_lumbar
-                        guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion)
 
                 st.markdown("<div style='margin-top: 10px;'></div>", unsafe_allow_html=True)
                 col_b1, col_b2 = st.columns([2, 1])
@@ -1097,9 +1107,9 @@ if seccion == "gym":
                 
                 render_series_ejercicio(b_curr, ej_curr, prefix="step")
 
-            # MODO 2: 📱 Lista Completa (Tarjetas)
-            elif modo_vista == "📱 Lista Completa (Tarjetas)":
-                st.caption("Lista completa de la rutina. Guarda cada ejercicio individualmente según los vayas completando.")
+            # MODO 2: 📱 Tarjetas Móviles (Recomendado)
+            elif modo_vista == "📱 Tarjetas Móviles (Recomendado)":
+                st.caption("Lista completa de la rutina. Abre el ejercicio que vayas a realizar y guárdalo al terminar.")
 
                 st.progress(num_guardados / total_ejercicios)
                 st.caption(f"📊 Progreso: **{num_guardados} de {total_ejercicios}** ejercicios guardados en BD")
@@ -1109,7 +1119,7 @@ if seccion == "gym":
                     filas_ej = df_sesion[m]
                     esta_guardado = bool(df_sesion[m]["guardado"].all())
                     tag_estado = "✅ [Guardado]" if esta_guardado else "⏳"
-                    with st.expander(f"{tag_estado} 🏋️ {ej_nom}  ·  {len(filas_ej)} series ({b_nom})", expanded=(not esta_guardado)):
+                    with st.expander(f"{tag_estado} 🏋️ {ej_nom}  ·  {len(filas_ej)} series ({b_nom})", expanded=False):
                         render_series_ejercicio(b_nom, ej_nom, prefix="card")
 
             # MODO 3: 💻 Hoja de Cálculo
