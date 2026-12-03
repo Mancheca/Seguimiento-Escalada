@@ -1,5 +1,7 @@
 import os
+import re
 import json
+import inspect
 import sqlite3
 import datetime
 from pathlib import Path
@@ -7,6 +9,8 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
+EXPANDER_SUPPORTS_KEY = "key" in inspect.signature(st.expander).parameters
 
 # ==========================================
 # CONSTANTES Y CONFIGURACIONES
@@ -410,6 +414,7 @@ def init_db():
         conn.execute("""
             CREATE TABLE IF NOT EXISTS borrador_gym (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
+                dia_activo TEXT,
                 fecha TEXT,
                 tipo_sesion TEXT,
                 rutina_id INTEGER,
@@ -417,49 +422,136 @@ def init_db():
                 actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         """)
+        cols_borrador = [row[1] for row in conn.execute("PRAGMA table_info(borrador_gym);").fetchall()]
+        if "dia_activo" not in cols_borrador:
+            conn.execute("ALTER TABLE borrador_gym ADD COLUMN dia_activo TEXT;")
     conn.close()
 
 # Inicializar BD al arrancar
 init_db()
 
-def guardar_borrador_gym(fecha, tipo_sesion, rutina_id, df_datos):
-    """Guarda automáticamente la rutina activa en la BD para que persista aunque se recargue o cierre el navegador."""
+def _limpiar_records_para_json(df_datos):
+    """Convierte DataFrame a lista de dicts sin NaN para serialización JSON estricta."""
+    records = []
+    for row in df_datos.to_dict(orient="records"):
+        clean_row = {}
+        for k, v in row.items():
+            if pd.isna(v):
+                clean_row[k] = None
+            elif hasattr(v, "item"):
+                clean_row[k] = v.item()
+            else:
+                clean_row[k] = v
+        records.append(clean_row)
+    return records
+
+def guardar_borrador_gym(fecha, tipo_sesion, rutina_id, df_datos, dia_activo=None):
+    """Guarda automáticamente la rutina activa en la BD para que persista todo el día."""
     try:
+        if dia_activo is None:
+            dia_activo = str(datetime.date.today())
         conn = get_db_connection()
-        datos_json = df_datos.to_json(orient="records", force_ascii=False)
+        datos_json = json.dumps(_limpiar_records_para_json(df_datos), ensure_ascii=False)
         with conn:
             conn.execute("""
-                INSERT INTO borrador_gym (id, fecha, tipo_sesion, rutina_id, datos_json, actualizado_en)
-                VALUES (1, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                INSERT INTO borrador_gym (id, dia_activo, fecha, tipo_sesion, rutina_id, datos_json, actualizado_en)
+                VALUES (1, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT(id) DO UPDATE SET
+                    dia_activo=excluded.dia_activo,
                     fecha=excluded.fecha,
                     tipo_sesion=excluded.tipo_sesion,
                     rutina_id=excluded.rutina_id,
                     datos_json=excluded.datos_json,
                     actualizado_en=CURRENT_TIMESTAMP;
-            """, (str(fecha), str(tipo_sesion), int(rutina_id), datos_json))
+            """, (str(dia_activo), str(fecha), str(tipo_sesion), int(rutina_id), datos_json))
         conn.close()
     except Exception:
         pass
 
 def cargar_borrador_gym():
-    """Recupera el borrador de entrenamiento en curso desde la BD si existe."""
+    """
+    Recupera el borrador de entrenamiento del día de hoy desde SQLite.
+    Si el borrador pertenece a un día anterior, archiva automáticamente las series
+    marcadas como 'hecha' que no se hubieran guardado aún y limpia el borrador
+    para que al día siguiente pregunte qué rutina cargar.
+    """
     try:
+        hoy = str(datetime.date.today())
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT fecha, tipo_sesion, rutina_id, datos_json FROM borrador_gym WHERE id = 1;")
+        cur.execute("SELECT dia_activo, fecha, tipo_sesion, rutina_id, datos_json FROM borrador_gym WHERE id = 1;")
         fila = cur.fetchone()
         conn.close()
-        if fila and fila["datos_json"]:
-            df = pd.read_json(fila["datos_json"], orient="records")
-            if "guardado" not in df.columns:
-                df["guardado"] = False
-            else:
-                df["guardado"] = df["guardado"].fillna(False).astype(bool)
-            return fila["fecha"], fila["tipo_sesion"], fila["rutina_id"], df
+        if not fila or not fila["datos_json"]:
+            return None
+
+        records = json.loads(fila["datos_json"])
+        df = pd.DataFrame(records)
+        if df.empty:
+            limpiar_borrador_gym()
+            return None
+
+        if "guardado" not in df.columns:
+            df["guardado"] = False
+        else:
+            df["guardado"] = df["guardado"].fillna(False).astype(bool)
+
+        if "hecha" not in df.columns:
+            df["hecha"] = df["guardado"].copy()
+        else:
+            df["hecha"] = df["hecha"].fillna(False).astype(bool)
+
+        if "serie" in df.columns:
+            df["serie"] = pd.to_numeric(df["serie"], errors="coerce").fillna(1).astype(int)
+        if "reps_reales" in df.columns:
+            df["reps_reales"] = pd.to_numeric(df["reps_reales"], errors="coerce").fillna(0).astype(int)
+        if "peso_kg" in df.columns:
+            df["peso_kg"] = pd.to_numeric(df["peso_kg"], errors="coerce").fillna(0.0).astype(float)
+        if "rir" in df.columns:
+            df["rir"] = pd.to_numeric(df["rir"], errors="coerce").fillna(2).astype(int)
+        if "notas_lumbar" not in df.columns:
+            df["notas_lumbar"] = "OK - Sin molestia"
+        else:
+            df["notas_lumbar"] = df["notas_lumbar"].fillna("OK - Sin molestia").astype(str)
+
+        dia_guardado = fila["dia_activo"] or fila["fecha"]
+        if dia_guardado != hoy:
+            # Archivar series marcadas como hechas ayer que aún no se guardaron en registros_gym
+            for (b_nom, ej_nom), grupo in df.groupby(["bloque", "ejercicio"], sort=False):
+                hechas_grupo = grupo[grupo["hecha"] == True]
+                if not hechas_grupo.empty and not bool(hechas_grupo["guardado"].all()):
+                    series_data = [
+                        {
+                            "bloque": r["bloque"],
+                            "ejercicio": r["ejercicio"],
+                            "serie": int(r["serie"]),
+                            "reps_objetivo": str(r["reps_objetivo"]),
+                            "reps_reales": int(r["reps_reales"]),
+                            "peso_kg": float(r["peso_kg"]),
+                            "rir": int(r["rir"]),
+                            "notas_lumbar": str(r["notas_lumbar"]),
+                        }
+                        for _, r in hechas_grupo.iterrows()
+                    ]
+                    guardar_ejercicio_gym_db(
+                        fila["fecha"] or dia_guardado,
+                        fila["tipo_sesion"] or "Entrenamiento Gimnasio",
+                        b_nom,
+                        ej_nom,
+                        series_data,
+                    )
+            limpiar_borrador_gym()
+            return None
+
+        return (
+            dia_guardado,
+            fila["fecha"] or hoy,
+            fila["tipo_sesion"] or "Rutina de Gimnasio",
+            int(fila["rutina_id"] or 1),
+            df
+        )
     except Exception:
-        pass
-    return None
+        return None
 
 def limpiar_borrador_gym():
     """Elimina el borrador de la BD al guardar la sesión definitivamente o descartarla."""
@@ -588,6 +680,7 @@ def generar_rutina_base_l5s1(alternativas_seleccionadas):
                 "peso_kg": ej["peso_kg"],
                 "rir": 2,
                 "notas_lumbar": "OK - Sin molestia",
+                "hecha": False,
                 "guardado": False
             })
 
@@ -606,6 +699,7 @@ def generar_rutina_base_l5s1(alternativas_seleccionadas):
                 "peso_kg": peso_previo,
                 "rir": 2,
                 "notas_lumbar": "OK - Sin molestia",
+                "hecha": False,
                 "guardado": False
             })
 
@@ -616,7 +710,12 @@ def parsear_json_rutina(json_str):
     Parsea el JSON según el esquema especificado, vinculando automáticamente
     los últimos pesos utilizados si el usuario ya tiene historial para ese ejercicio.
     """
-    data = json.loads(json_str)
+    limpio = json_str.strip()
+    match_fence = re.search(r"```(?:json)?\s*(.*?)```", limpio, re.DOTALL | re.IGNORECASE)
+    if match_fence:
+        limpio = match_fence.group(1).strip()
+
+    data = json.loads(limpio)
     fecha = data.get("fecha", str(datetime.date.today()))
     tipo_sesion = data.get("tipo_sesion", "Sesión Personalizada")
     ejercicios = data.get("ejercicios", [])
@@ -626,7 +725,7 @@ def parsear_json_rutina(json_str):
         bloque = ej.get("bloque", "Fuerza")
         nombre = ej.get("nombre", "Ejercicio")
         series = int(ej.get("series", 3))
-        reps_obj = str(ej.get("reps_obj", "10"))
+        reps_obj = str(ej.get("reps_obj", ej.get("reps_objetivo", "10")))
         
         # Intentar deducir reps_reales iniciales
         reps_reales = 0
@@ -635,7 +734,7 @@ def parsear_json_rutina(json_str):
         except ValueError:
             reps_reales = 10
             
-        peso_json = float(ej.get("peso_kg", 0.0))
+        peso_json = float(ej.get("peso_kg", ej.get("peso_sugerido", 0.0)))
 
         # Soporte para que la IA proporcione imagen o consejo personalizado en el JSON
         img_custom = ej.get("imagen_url") or ej.get("imagen") or ej.get("image")
@@ -665,13 +764,14 @@ def parsear_json_rutina(json_str):
                 "peso_kg": peso_final,
                 "rir": 2,
                 "notas_lumbar": "OK - Sin molestia",
+                "hecha": False,
                 "guardado": False
             })
 
     df = pd.DataFrame(filas)
     return fecha, tipo_sesion, df
 
-APP_VERSION = "v1.02"
+APP_VERSION = "v1.03"
 
 # ==========================================
 # HEADER DE LA APP
@@ -679,20 +779,24 @@ APP_VERSION = "v1.02"
 st.markdown(f"### 🧗 Climbing & Gym Tracker `{APP_VERSION}`")
 st.caption("🛡️ **L5-S1 Edition** | Control de cargas, dolor lumbar y progresión en roca/resina")
 
-# Restaurar borrador de entrenamiento guardado si el usuario salió de la app
+# Si cambió de día con la pestaña abierta, archivar ayer y pedir nueva rutina hoy
+hoy_str = str(datetime.date.today())
+if st.session_state.get("gym_dia_activo") and st.session_state["gym_dia_activo"] != hoy_str:
+    cargar_borrador_gym()
+    for k_del in ["gym_editor_df", "gym_dia_activo", "gym_fecha", "gym_tipo_sesion", "gym_ejercicio_idx"]:
+        st.session_state.pop(k_del, None)
+
+# Restaurar borrador de entrenamiento del día actual si el usuario salió y volvió a entrar
 if "gym_editor_df" not in st.session_state:
     borrador = cargar_borrador_gym()
     if borrador:
-        b_fecha, b_tipo, b_rutina_id, b_df = borrador
-        if "guardado" not in b_df.columns:
-            b_df["guardado"] = False
-        else:
-            b_df["guardado"] = b_df["guardado"].fillna(False).astype(bool)
+        b_dia, b_fecha, b_tipo, b_rutina_id, b_df = borrador
+        st.session_state["gym_dia_activo"] = b_dia
         st.session_state["gym_fecha"] = b_fecha
         st.session_state["gym_tipo_sesion"] = b_tipo
         st.session_state["gym_rutina_id"] = b_rutina_id
         st.session_state["gym_editor_df"] = b_df
-        # Si había una rutina en curso, entrar directamente en el gimnasio
+        # Abrir directamente la rutina del día
         if "seccion_activa" not in st.session_state:
             st.session_state["seccion_activa"] = "gym"
 
@@ -705,10 +809,12 @@ seccion = st.session_state["seccion_activa"]
 # PANTALLA PRINCIPAL: Selector de Actividades (Menú)
 if seccion == "menu":
     st.markdown("##### 🎯 Elige una actividad:")
+    hay_rutina_hoy = ("gym_editor_df" in st.session_state and not st.session_state["gym_editor_df"].empty)
+    label_gym = "🏋️ Gimnasio (En curso)" if hay_rutina_hoy else "🏋️ Gimnasio"
     
     c_nav1, c_nav2 = st.columns(2)
     with c_nav1:
-        if st.button("🏋️ Gimnasio", use_container_width=True, type="primary"):
+        if st.button(label_gym, use_container_width=True, type="primary"):
             st.session_state["seccion_activa"] = "gym"
             st.rerun()
     with c_nav2:
@@ -806,11 +912,12 @@ if seccion == "gym":
                     f_hoy = str(datetime.date.today())
                     t_ses = "Rutina Base Post-Vacaciones (L5-S1)"
                     r_id = st.session_state.get("gym_rutina_id", 0) + 1
+                    st.session_state["gym_dia_activo"] = f_hoy
                     st.session_state["gym_fecha"] = f_hoy
                     st.session_state["gym_tipo_sesion"] = t_ses
                     st.session_state["gym_editor_df"] = df_base
                     st.session_state["gym_rutina_id"] = r_id
-                    guardar_borrador_gym(f_hoy, t_ses, r_id, df_base)
+                    guardar_borrador_gym(f_hoy, t_ses, r_id, df_base, dia_activo=f_hoy)
                     st.rerun()
 
         with col_opt2:
@@ -834,12 +941,14 @@ if seccion == "gym":
                     if json_input.strip():
                         try:
                             f_json, t_json, df_json = parsear_json_rutina(json_input)
+                            d_hoy = str(datetime.date.today())
                             r_id = st.session_state.get("gym_rutina_id", 0) + 1
+                            st.session_state["gym_dia_activo"] = d_hoy
                             st.session_state["gym_fecha"] = f_json
                             st.session_state["gym_tipo_sesion"] = t_json
                             st.session_state["gym_editor_df"] = df_json
                             st.session_state["gym_rutina_id"] = r_id
-                            guardar_borrador_gym(f_json, t_json, r_id, df_json)
+                            guardar_borrador_gym(f_json, t_json, r_id, df_json, dia_activo=d_hoy)
                             st.rerun()
                         except Exception as e:
                             st.error(f"Error al procesar JSON: {str(e)}")
@@ -848,26 +957,49 @@ if seccion == "gym":
 
     # 2. PANTALLA DE ENTRENAMIENTO (Solo visible cuando la rutina ya está cargada)
     else:
+        rutina_id = st.session_state.get("gym_rutina_id", 0)
+        df_sesion = st.session_state["gym_editor_df"]
+        dia_activo_ses = st.session_state.get("gym_dia_activo", str(datetime.date.today()))
+
+        if "guardado" not in df_sesion.columns:
+            df_sesion["guardado"] = False
+        else:
+            df_sesion["guardado"] = df_sesion["guardado"].fillna(False).astype(bool)
+
+        if "hecha" not in df_sesion.columns:
+            df_sesion["hecha"] = df_sesion["guardado"].copy()
+        else:
+            df_sesion["hecha"] = df_sesion["hecha"].fillna(False).astype(bool)
+
         col_hdr_l, col_hdr_r = st.columns([2, 1])
         with col_hdr_l:
             st.markdown(f"#### 🏋️ {st.session_state.get('gym_tipo_sesion', 'Rutina de Gimnasio')}")
         with col_hdr_r:
             if st.button("🔄 Cambiar Rutina", use_container_width=True):
                 limpiar_borrador_gym()
-                del st.session_state["gym_editor_df"]
+                for k_del in ["gym_editor_df", "gym_dia_activo", "gym_ejercicio_idx"]:
+                    st.session_state.pop(k_del, None)
                 st.rerun()
 
         c1, c2 = st.columns([1, 2])
         with c1:
+            fecha_val_prev = datetime.datetime.strptime(st.session_state.get("gym_fecha", str(datetime.date.today())), "%Y-%m-%d").date()
             fecha_sesion = st.date_input(
                 "📅 Fecha de la sesión",
-                value=datetime.datetime.strptime(st.session_state.get("gym_fecha", str(datetime.date.today())), "%Y-%m-%d").date()
+                value=fecha_val_prev,
+                key=f"gym_date_{rutina_id}"
             )
         with c2:
             tipo_sesion = st.text_input(
                 "🏷️ Nombre de la sesión",
-                value=st.session_state.get("gym_tipo_sesion", "Entrenamiento Gimnasio")
+                value=st.session_state.get("gym_tipo_sesion", "Entrenamiento Gimnasio"),
+                key=f"gym_name_{rutina_id}"
             )
+
+        if str(fecha_sesion) != st.session_state.get("gym_fecha") or tipo_sesion != st.session_state.get("gym_tipo_sesion"):
+            st.session_state["gym_fecha"] = str(fecha_sesion)
+            st.session_state["gym_tipo_sesion"] = tipo_sesion
+            guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion, dia_activo=dia_activo_ses)
 
         # Selector de vista para garantizar adaptación móvil perfecta
         st.markdown("##### 📝 Registro de Series")
@@ -878,13 +1010,6 @@ if seccion == "gym":
             index=0,
             key="gym_modo_vista"
         )
-
-        rutina_id = st.session_state.get("gym_rutina_id", 0)
-        df_sesion = st.session_state["gym_editor_df"]
-        if "guardado" not in df_sesion.columns:
-            df_sesion["guardado"] = False
-        else:
-            df_sesion["guardado"] = df_sesion["guardado"].fillna(False).astype(bool)
 
         edited_df = None
 
@@ -899,10 +1024,8 @@ if seccion == "gym":
             st.info("No quedan ejercicios pendientes en esta sesión.")
             if st.button("🏁 Finalizar y volver al menú", type="primary"):
                 limpiar_borrador_gym()
-                if "gym_editor_df" in st.session_state:
-                    del st.session_state["gym_editor_df"]
-                if "gym_ejercicio_idx" in st.session_state:
-                    del st.session_state["gym_ejercicio_idx"]
+                for k_del in ["gym_editor_df", "gym_dia_activo", "gym_ejercicio_idx"]:
+                    st.session_state.pop(k_del, None)
                 st.session_state["seccion_activa"] = "menu"
                 st.rerun()
         else:
@@ -915,25 +1038,56 @@ if seccion == "gym":
                             df_sesion.at[other_idx, col_df] = nuevo_val
                             st.session_state[f"{key_prefix}_{rutina_id}_{other_idx}"] = nuevo_val
                 st.session_state["gym_editor_df"] = df_sesion
-                guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion)
+                guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion, dia_activo=dia_activo_ses)
+
+            def estado_ejercicio_hechas(b_nom, ej_nom):
+                mask = (df_sesion["bloque"] == b_nom) & (df_sesion["ejercicio"] == ej_nom)
+                filas = df_sesion[mask]
+                total_s = len(filas)
+                hechas_s = sum(
+                    1 for idx_r, r_r in filas.iterrows()
+                    if bool(st.session_state.get(f"hecha_{rutina_id}_{idx_r}", bool(r_r.get("hecha", False))))
+                )
+                guardado_any = bool(filas["guardado"].any())
+                guardado_count = int(filas["guardado"].sum())
+                return total_s, hechas_s, guardado_any, guardado_count
 
             # Función auxiliar para renderizar los inputs y acciones de un ejercicio
             def render_series_ejercicio(b_nom, ej_nom, prefix):
                 mask_ej = (df_sesion["bloque"] == b_nom) & (df_sesion["ejercicio"] == ej_nom)
                 filas_ej = df_sesion[mask_ej]
                 indices_ej = list(filas_ej.index)
-                esta_guardado = bool(df_sesion[mask_ej]["guardado"].all())
+                ej_total, ej_hechas, esta_guardado, ej_guardadas_cnt = estado_ejercicio_hechas(b_nom, ej_nom)
 
                 info_ej = obtener_info_ejercicio(ej_nom)
-                if info_ej:
-                    with st.popover("ℹ️ Ver imagen y técnica (L5-S1)", use_container_width=True):
-                        st.markdown(f"##### 📋 {ej_nom}")
-                        img_path = info_ej.get("image")
-                        if img_path and os.path.exists(img_path):
-                            st.image(img_path, use_container_width=True)
-                        elif "diagram" in info_ej:
-                            st.image(info_ej["diagram"], use_container_width=True)
-                        st.info(f"🛡️ **Protección Lumbar L5-S1:**\n\n{info_ej['lumbar_tip']}")
+                c_top1, c_top2 = st.columns([1.2, 1])
+                with c_top1:
+                    if info_ej:
+                        with st.popover("ℹ️ Imagen y técnica", use_container_width=True):
+                            st.markdown(f"##### 📋 {ej_nom}")
+                            img_path = info_ej.get("image")
+                            if img_path and os.path.exists(img_path):
+                                st.image(img_path, use_container_width=True)
+                            elif "diagram" in info_ej:
+                                st.image(info_ej["diagram"], use_container_width=True)
+                            st.info(f"🛡️ **Protección Lumbar L5-S1:**\n\n{info_ej['lumbar_tip']}")
+                with c_top2:
+                    if ej_hechas < ej_total:
+                        if st.button(f"✅ Marcar todas ({ej_total}/{ej_total})", key=f"mark_all_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", use_container_width=True):
+                            for idx_r in indices_ej:
+                                df_sesion.at[idx_r, "hecha"] = True
+                                st.session_state[f"hecha_{rutina_id}_{idx_r}"] = True
+                            st.session_state["gym_editor_df"] = df_sesion
+                            guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion, dia_activo=dia_activo_ses)
+                            st.rerun()
+                    else:
+                        if st.button("↩️ Desmarcar todas", key=f"unmark_all_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", use_container_width=True):
+                            for idx_r in indices_ej:
+                                df_sesion.at[idx_r, "hecha"] = False
+                                st.session_state[f"hecha_{rutina_id}_{idx_r}"] = False
+                            st.session_state["gym_editor_df"] = df_sesion
+                            guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion, dia_activo=dia_activo_ses)
+                            st.rerun()
 
                 for pos_s, (idx, row) in enumerate(filas_ej.iterrows()):
                     es_primera_serie = (pos_s == 0)
@@ -943,54 +1097,77 @@ if seccion == "gym":
                     if ult_info and ult_info.get("peso_kg", 0) > 0:
                         ref_badge = f"&nbsp;<span style='color: #63B3ED; font-size: 0.78rem; background: rgba(99,179,237,0.12); padding: 2px 7px; border-radius: 4px; font-weight: 500;'>⚡ Última vez: {ult_info['peso_kg']:.1f} kg × {ult_info['reps_reales']} ({ult_info['fecha']})</span>"
 
-                    copy_hint = " <span style='color: #718096; font-size: 0.75rem;'>(se copia al resto de series)</span>" if es_primera_serie and len(indices_ej) > 1 else ""
-                    st.markdown(f"<span style='color: #2ECC71; font-weight: 700; font-size: 0.95rem;'>Serie {row['serie']}</span> <span style='color: #A0AEC0; font-size: 0.85rem;'>(Obj: {row['reps_objetivo']})</span>{ref_badge}{copy_hint}", unsafe_allow_html=True)
+                    saved_badge = ""
+                    if bool(row.get("guardado", False)):
+                        saved_badge = "&nbsp;<span style='color: #2ECC71; font-size: 0.74rem; background: rgba(46,204,113,0.14); padding: 2px 6px; border-radius: 4px; font-weight: 600;'>💾</span>"
+
+                    copy_hint = " <span style='color: #718096; font-size: 0.75rem;'>(se copia al resto)</span>" if es_primera_serie and len(indices_ej) > 1 else ""
+                    c_ser_l, c_ser_r = st.columns([2.2, 1])
+                    with c_ser_l:
+                        st.markdown(f"<span style='color: #2ECC71; font-weight: 700; font-size: 0.95rem;'>Serie {row['serie']}</span> <span style='color: #A0AEC0; font-size: 0.85rem;'>(Obj: {row['reps_objetivo']})</span>{ref_badge}{saved_badge}{copy_hint}", unsafe_allow_html=True)
+                    with c_ser_r:
+                        key_chk = f"hecha_{rutina_id}_{idx}"
+                        if key_chk not in st.session_state:
+                            st.session_state[key_chk] = bool(row.get("hecha", False))
+                        st.checkbox(
+                            "✅ Hecha",
+                            key=key_chk,
+                            on_change=sync_serie_change,
+                            args=(idx, indices_ej, "hecha", "hecha", False)
+                        )
 
                     c_rep, c_kg, c_rir = st.columns(3)
                     with c_rep:
+                        k_rep = f"reps_{rutina_id}_{idx}"
+                        if k_rep not in st.session_state:
+                            st.session_state[k_rep] = int(row["reps_reales"])
                         st.number_input(
                             "Reps",
                             min_value=0,
                             max_value=300,
-                            value=int(row["reps_reales"]),
                             step=1,
-                            key=f"reps_{rutina_id}_{idx}",
+                            key=k_rep,
                             on_change=sync_serie_change,
                             args=(idx, indices_ej, "reps_reales", "reps", es_primera_serie)
                         )
 
                     with c_kg:
+                        k_kg = f"peso_{rutina_id}_{idx}"
+                        if k_kg not in st.session_state:
+                            st.session_state[k_kg] = float(row["peso_kg"])
                         st.number_input(
                             "Kg",
                             min_value=0.0,
                             max_value=500.0,
-                            value=float(row["peso_kg"]),
                             step=0.5,
                             format="%.1f",
-                            key=f"peso_{rutina_id}_{idx}",
+                            key=k_kg,
                             on_change=sync_serie_change,
                             args=(idx, indices_ej, "peso_kg", "peso", es_primera_serie)
                         )
 
                     with c_rir:
+                        k_rir = f"rir_{rutina_id}_{idx}"
+                        if k_rir not in st.session_state:
+                            st.session_state[k_rir] = int(row["rir"])
                         st.number_input(
                             "RIR",
                             min_value=0,
                             max_value=5,
-                            value=int(row["rir"]),
                             step=1,
-                            key=f"rir_{rutina_id}_{idx}",
+                            key=k_rir,
                             help="Repeticiones en Reserva",
                             on_change=sync_serie_change,
                             args=(idx, indices_ej, "rir", "rir", es_primera_serie)
                         )
 
-                    idx_lumbar = OPCIONES_LUMBAR_GYM.index(row["notas_lumbar"]) if row["notas_lumbar"] in OPCIONES_LUMBAR_GYM else 0
+                    k_lum = f"lumbar_{rutina_id}_{idx}"
+                    if k_lum not in st.session_state or st.session_state[k_lum] not in OPCIONES_LUMBAR_GYM:
+                        st.session_state[k_lum] = row["notas_lumbar"] if row["notas_lumbar"] in OPCIONES_LUMBAR_GYM else OPCIONES_LUMBAR_GYM[0]
                     st.selectbox(
                         "🛡️ Control Lumbar L5-S1",
                         options=OPCIONES_LUMBAR_GYM,
-                        index=idx_lumbar,
-                        key=f"lumbar_{rutina_id}_{idx}",
+                        key=k_lum,
                         on_change=sync_serie_change,
                         args=(idx, indices_ej, "notas_lumbar", "lumbar", es_primera_serie)
                     )
@@ -999,11 +1176,15 @@ if seccion == "gym":
                 col_b1, col_b2 = st.columns([2, 1])
 
                 with col_b1:
-                    btn_txt = f"💾 Guardar {ej_nom}" if not esta_guardado else f"🔄 Actualizar {ej_nom}"
+                    cnt_label = f"{ej_hechas}/{ej_total}" if ej_hechas > 0 else f"{ej_total}/{ej_total}"
+                    btn_txt = f"💾 Guardar {ej_nom} ({cnt_label})" if not esta_guardado else f"🔄 Actualizar {ej_nom} ({cnt_label})"
                     btn_type = "primary" if not esta_guardado else "secondary"
                     if st.button(btn_txt, key=f"save_btn_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", type=btn_type, use_container_width=True):
+                        # Si el usuario no marcó ninguna serie individualmente, asumimos que completó todas las series
+                        guardar_todas = (ej_hechas == 0)
                         series_guardar = []
                         for idx_r, r_data in filas_ej.iterrows():
+                            r_hecha = True if guardar_todas else bool(st.session_state.get(f"hecha_{rutina_id}_{idx_r}", r_data.get("hecha", False)))
                             r_reales = st.session_state.get(f"reps_{rutina_id}_{idx_r}", r_data["reps_reales"])
                             p_kg = st.session_state.get(f"peso_{rutina_id}_{idx_r}", r_data["peso_kg"])
                             r_rir = st.session_state.get(f"rir_{rutina_id}_{idx_r}", r_data["rir"])
@@ -1013,23 +1194,27 @@ if seccion == "gym":
                             df_sesion.at[idx_r, "peso_kg"] = float(p_kg)
                             df_sesion.at[idx_r, "rir"] = int(r_rir)
                             df_sesion.at[idx_r, "notas_lumbar"] = str(n_lumbar)
-                            df_sesion.at[idx_r, "guardado"] = True
+                            df_sesion.at[idx_r, "hecha"] = r_hecha
+                            df_sesion.at[idx_r, "guardado"] = r_hecha
+                            if guardar_todas:
+                                st.session_state[f"hecha_{rutina_id}_{idx_r}"] = True
 
-                            series_guardar.append({
-                                "bloque": r_data["bloque"],
-                                "ejercicio": r_data["ejercicio"],
-                                "serie": int(r_data["serie"]),
-                                "reps_objetivo": str(r_data["reps_objetivo"]),
-                                "reps_reales": int(r_reales),
-                                "peso_kg": float(p_kg),
-                                "rir": int(r_rir),
-                                "notas_lumbar": str(n_lumbar)
-                            })
+                            if r_hecha:
+                                series_guardar.append({
+                                    "bloque": r_data["bloque"],
+                                    "ejercicio": r_data["ejercicio"],
+                                    "serie": int(r_data["serie"]),
+                                    "reps_objetivo": str(r_data["reps_objetivo"]),
+                                    "reps_reales": int(r_reales),
+                                    "peso_kg": float(p_kg),
+                                    "rir": int(r_rir),
+                                    "notas_lumbar": str(n_lumbar)
+                                })
 
                         guardar_ejercicio_gym_db(fecha_sesion, tipo_sesion, b_nom, ej_nom, series_guardar)
                         st.session_state["gym_editor_df"] = df_sesion
-                        guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion)
-                        st.toast(f"✅ ¡{ej_nom} guardado en tu historial!", icon="💾")
+                        guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion, dia_activo=dia_activo_ses)
+                        st.toast(f"✅ ¡{ej_nom} ({len(series_guardar)}/{ej_total} series) guardado!", icon="💾")
 
                         alertas = [item for item in series_guardar if item["notas_lumbar"] in ["Tensión lumbar", "Molestia (Parar)"]]
                         if alertas:
@@ -1040,22 +1225,22 @@ if seccion == "gym":
                     if st.button("⏭️ Omitir", key=f"skip_btn_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", help="Quitar este ejercicio de la sesión de hoy sin guardarlo", use_container_width=True):
                         df_nuevo = df_sesion[~mask_ej].reset_index(drop=True)
                         st.session_state["gym_editor_df"] = df_nuevo
-                        guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_nuevo)
+                        guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_nuevo, dia_activo=dia_activo_ses)
                         st.toast(f"Ejercicio '{ej_nom}' omitido de la sesión.", icon="⏭️")
                         st.rerun()
 
                 if esta_guardado:
                     st.markdown(
-                        "<div style='background: rgba(46, 204, 113, 0.12); border-left: 3px solid #2ECC71; padding: 6px 10px; border-radius: 4px; margin-top: 8px; font-size: 0.82rem; color: #2ECC71;'>✅ <b>Guardado en la base de datos.</b> Puedes modificar las series y pulsar 'Actualizar' si lo deseas.</div>",
+                        f"<div style='background: rgba(46, 204, 113, 0.12); border-left: 3px solid #2ECC71; padding: 6px 10px; border-radius: 4px; margin-top: 8px; font-size: 0.82rem; color: #2ECC71;'>✅ <b>Guardado en BD ({ej_guardadas_cnt}/{ej_total} series).</b> Puedes marcar más series y pulsar 'Actualizar'.</div>",
                         unsafe_allow_html=True
                     )
 
             total_ejercicios = len(ejercicios_unicos)
-            num_guardados = sum(1 for b, e in ejercicios_unicos if bool(df_sesion[(df_sesion["bloque"] == b) & (df_sesion["ejercicio"] == e)]["guardado"].all()))
+            num_guardados = sum(1 for b, e in ejercicios_unicos if bool(df_sesion[(df_sesion["bloque"] == b) & (df_sesion["ejercicio"] == e)]["guardado"].any()))
 
             # MODO 1: 🎯 Paso a Paso (Uno a Uno)
             if modo_vista == "🎯 Paso a Paso (Uno a Uno)":
-                st.caption("Enfócate en un ejercicio a la vez. Ajusta tus series, guárdalo y avanza sin distracciones.")
+                st.caption("Marca solo las series que completes (ej. 2 de 3) y pulsa Guardar en cada ejercicio.")
 
                 if "gym_ejercicio_idx" not in st.session_state:
                     st.session_state["gym_ejercicio_idx"] = 0
@@ -1070,62 +1255,76 @@ if seccion == "gym":
                 # Barra de navegación entre ejercicios
                 def label_ej(i):
                     b, e = ejercicios_unicos[i]
-                    m = (df_sesion["bloque"] == b) & (df_sesion["ejercicio"] == e)
-                    g = bool(df_sesion[m]["guardado"].all())
-                    return f"{'✅' if g else '⏳'} {i+1}. {e} ({b})"
+                    tot_s, hech_s, g_any, g_cnt = estado_ejercicio_hechas(b, e)
+                    ic = "✅" if g_any and hech_s == tot_s else ("🔶" if hech_s > 0 or g_any else "⏳")
+                    return f"{ic} {i+1}. {e} ({hech_s}/{tot_s})"
 
                 c_sel, c_prev, c_next = st.columns([2, 1, 1])
+                k_sel_step = f"gym_select_step_{rutina_id}"
+                st.session_state[k_sel_step] = idx_actual
+
+                def _on_step_select():
+                    st.session_state["gym_ejercicio_idx"] = st.session_state[k_sel_step]
+
+                def _on_step_delta(delta):
+                    nuevo_i = max(0, min(st.session_state["gym_ejercicio_idx"] + delta, total_ejercicios - 1))
+                    st.session_state["gym_ejercicio_idx"] = nuevo_i
+                    st.session_state[k_sel_step] = nuevo_i
+
                 with c_sel:
-                    idx_sel = st.selectbox(
+                    st.selectbox(
                         "Ir al ejercicio:",
                         options=range(total_ejercicios),
-                        index=idx_actual,
                         format_func=label_ej,
-                        key=f"gym_select_step_{rutina_id}"
+                        key=k_sel_step,
+                        on_change=_on_step_select
                     )
-                    if idx_sel != idx_actual:
-                        st.session_state["gym_ejercicio_idx"] = idx_sel
-                        st.rerun()
 
                 with c_prev:
                     st.write("")
-                    if st.button("⬅️ Anterior", disabled=(idx_actual == 0), use_container_width=True, key="step_prev_btn"):
-                        st.session_state["gym_ejercicio_idx"] -= 1
-                        st.rerun()
+                    st.button("⬅️ Anterior", disabled=(idx_actual == 0), use_container_width=True, key="step_prev_btn", on_click=_on_step_delta, args=(-1,))
 
                 with c_next:
                     st.write("")
-                    if st.button("Siguiente ➡️", disabled=(idx_actual >= total_ejercicios - 1), use_container_width=True, key="step_next_btn"):
-                        st.session_state["gym_ejercicio_idx"] += 1
-                        st.rerun()
+                    st.button("Siguiente ➡️", disabled=(idx_actual >= total_ejercicios - 1), use_container_width=True, key="step_next_btn", on_click=_on_step_delta, args=(1,))
 
                 # Renderizado del ejercicio seleccionado
                 b_curr, ej_curr = ejercicios_unicos[idx_actual]
-                m_curr = (df_sesion["bloque"] == b_curr) & (df_sesion["ejercicio"] == ej_curr)
-                g_curr = bool(df_sesion[m_curr]["guardado"].all())
+                tot_c, hech_c, g_curr, _ = estado_ejercicio_hechas(b_curr, ej_curr)
                 st.markdown(f"#### {'✅' if g_curr else '🏋️'} {ej_curr}  <span style='color: #A0AEC0; font-size: 0.9rem;'>({b_curr})</span>", unsafe_allow_html=True)
                 
                 render_series_ejercicio(b_curr, ej_curr, prefix="step")
 
             # MODO 2: 📱 Tarjetas Móviles (Recomendado)
             elif modo_vista == "📱 Tarjetas Móviles (Recomendado)":
-                st.caption("Lista completa de la rutina. Abre el ejercicio que vayas a realizar y guárdalo al terminar.")
+                st.caption("Marca ✅ Hecha en cada serie que completes (ej. 2 de 3) y guarda cada ejercicio individualmente.")
 
                 st.progress(num_guardados / total_ejercicios)
                 st.caption(f"📊 Progreso: **{num_guardados} de {total_ejercicios}** ejercicios guardados en BD")
 
                 for b_nom, ej_nom in ejercicios_unicos:
-                    m = (df_sesion["bloque"] == b_nom) & (df_sesion["ejercicio"] == ej_nom)
-                    filas_ej = df_sesion[m]
-                    esta_guardado = bool(df_sesion[m]["guardado"].all())
-                    tag_estado = "✅ [Guardado]" if esta_guardado else "⏳"
-                    with st.expander(f"{tag_estado} 🏋️ {ej_nom}  ·  {len(filas_ej)} series ({b_nom})", expanded=False):
+                    ej_tot, ej_hech, g_any, g_cnt = estado_ejercicio_hechas(b_nom, ej_nom)
+                    if g_any and ej_hech < ej_tot:
+                        tag_estado = f"✅ [{g_cnt}/{ej_tot} guardadas]"
+                    elif g_any:
+                        tag_estado = "✅ [Guardado]"
+                    elif ej_hech > 0:
+                        tag_estado = f"🔶 [{ej_hech}/{ej_tot} hechas]"
+                    else:
+                        tag_estado = "⬜"
+
+                    exp_label = f"{tag_estado} 🏋️ {ej_nom}  ·  {ej_tot} series ({b_nom})"
+                    exp_kwargs = {"expanded": False}
+                    if EXPANDER_SUPPORTS_KEY:
+                        exp_kwargs["key"] = f"exp_{rutina_id}_{b_nom}_{ej_nom}"
+                    with st.expander(exp_label, **exp_kwargs):
                         render_series_ejercicio(b_nom, ej_nom, prefix="card")
 
             # MODO 3: 💻 Hoja de Cálculo
             else:
-                st.caption("Ajusta reps reales, peso en kg, RIR y estado lumbar directamente en la tabla.")
+                st.caption("Marca '✅ Hecha' en las series completadas, ajusta reps/kg/RIR y estado lumbar directamente.")
                 column_config = {
+                    "hecha": st.column_config.CheckboxColumn("✅ Hecha", default=False),
                     "guardado": st.column_config.CheckboxColumn("Guardado en BD", disabled=True),
                     "bloque": st.column_config.TextColumn("Bloque", disabled=True),
                     "ejercicio": st.column_config.TextColumn("Ejercicio", disabled=True),
@@ -1145,11 +1344,16 @@ if seccion == "gym":
                 edited_df = st.data_editor(
                     df_sesion,
                     column_config=column_config,
+                    column_order=["hecha", "guardado", "bloque", "ejercicio", "serie", "reps_objetivo", "reps_reales", "peso_kg", "rir", "notas_lumbar"],
                     use_container_width=True,
                     num_rows="dynamic",
                     hide_index=True,
                     key=f"gym_live_editor_{rutina_id}"
                 )
+                if not edited_df.equals(df_sesion):
+                    st.session_state["gym_editor_df"] = edited_df
+                    df_sesion = edited_df
+                    guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion, dia_activo=dia_activo_ses)
 
             # Acciones Globales al final de la sesión
             st.markdown("<div style='border-top: 2px solid #283142; margin-top: 20px; margin-bottom: 14px;'></div>", unsafe_allow_html=True)
@@ -1158,22 +1362,30 @@ if seccion == "gym":
 
             with col_save_all:
                 if num_guardados < total_ejercicios:
-                    if st.button("💾 Guardar todos los pendientes", type="secondary", use_container_width=True, help="Guarda en la BD todos los ejercicios que aún no se hayan guardado"):
+                    if st.button("💾 Guardar todos los pendientes", type="secondary", use_container_width=True, help="Guarda en la BD los ejercicios pendientes (respetando las series marcadas como 'Hecha')"):
                         try:
                             if modo_vista == "💻 Hoja de Cálculo" and edited_df is not None:
                                 df_sesion = edited_df
 
                             for b_nom, ej_nom in ejercicios_unicos:
                                 m = (df_sesion["bloque"] == b_nom) & (df_sesion["ejercicio"] == ej_nom)
-                                if not df_sesion[m]["guardado"].all():
+                                if not df_sesion[m]["guardado"].any():
+                                    filas_m = df_sesion[m]
+                                    alguna_hecha = any(
+                                        bool(st.session_state.get(f"hecha_{rutina_id}_{idx_r}", r_d.get("hecha", False)))
+                                        if modo_vista != "💻 Hoja de Cálculo" else bool(r_d.get("hecha", False))
+                                        for idx_r, r_d in filas_m.iterrows()
+                                    )
                                     series_pend = []
-                                    for idx_r, r_data in df_sesion[m].iterrows():
+                                    for idx_r, r_data in filas_m.iterrows():
                                         if modo_vista != "💻 Hoja de Cálculo":
+                                            r_hecha = True if not alguna_hecha else bool(st.session_state.get(f"hecha_{rutina_id}_{idx_r}", r_data.get("hecha", False)))
                                             r_reales = st.session_state.get(f"reps_{rutina_id}_{idx_r}", r_data["reps_reales"])
                                             p_kg = st.session_state.get(f"peso_{rutina_id}_{idx_r}", r_data["peso_kg"])
                                             r_rir = st.session_state.get(f"rir_{rutina_id}_{idx_r}", r_data["rir"])
                                             n_lumbar = st.session_state.get(f"lumbar_{rutina_id}_{idx_r}", r_data["notas_lumbar"])
                                         else:
+                                            r_hecha = True if not alguna_hecha else bool(r_data.get("hecha", False))
                                             r_reales = r_data["reps_reales"]
                                             p_kg = r_data["peso_kg"]
                                             r_rir = r_data["rir"]
@@ -1183,23 +1395,25 @@ if seccion == "gym":
                                         df_sesion.at[idx_r, "peso_kg"] = float(p_kg)
                                         df_sesion.at[idx_r, "rir"] = int(r_rir)
                                         df_sesion.at[idx_r, "notas_lumbar"] = str(n_lumbar)
-                                        df_sesion.at[idx_r, "guardado"] = True
+                                        df_sesion.at[idx_r, "hecha"] = r_hecha
+                                        df_sesion.at[idx_r, "guardado"] = r_hecha
 
-                                        series_pend.append({
-                                            "bloque": r_data["bloque"],
-                                            "ejercicio": r_data["ejercicio"],
-                                            "serie": int(r_data["serie"]),
-                                            "reps_objetivo": str(r_data["reps_objetivo"]),
-                                            "reps_reales": int(r_reales),
-                                            "peso_kg": float(p_kg),
-                                            "rir": int(r_rir),
-                                            "notas_lumbar": str(n_lumbar)
-                                        })
+                                        if r_hecha:
+                                            series_pend.append({
+                                                "bloque": r_data["bloque"],
+                                                "ejercicio": r_data["ejercicio"],
+                                                "serie": int(r_data["serie"]),
+                                                "reps_objetivo": str(r_data["reps_objetivo"]),
+                                                "reps_reales": int(r_reales),
+                                                "peso_kg": float(p_kg),
+                                                "rir": int(r_rir),
+                                                "notas_lumbar": str(n_lumbar)
+                                            })
 
                                     guardar_ejercicio_gym_db(fecha_sesion, tipo_sesion, b_nom, ej_nom, series_pend)
 
                             st.session_state["gym_editor_df"] = df_sesion
-                            guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion)
+                            guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion, dia_activo=dia_activo_ses)
                             st.toast("✅ ¡Todos los ejercicios pendientes guardados!", icon="💾")
                             st.rerun()
                         except Exception as e:
@@ -1212,9 +1426,8 @@ if seccion == "gym":
                 if st.button("🏁 Finalizar Sesión", type=btn_fin_type, use_container_width=True, help="Concluye la sesión. Los ejercicios no realizados no se guardan en la BD."):
                     if num_guardados > 0:
                         limpiar_borrador_gym()
-                        del st.session_state["gym_editor_df"]
-                        if "gym_ejercicio_idx" in st.session_state:
-                            del st.session_state["gym_ejercicio_idx"]
+                        for k_del in ["gym_editor_df", "gym_dia_activo", "gym_ejercicio_idx"]:
+                            st.session_state.pop(k_del, None)
                         st.toast(f"🎉 ¡Sesión finalizada! Se guardaron {num_guardados} ejercicio(s).", icon="🏁")
                         st.session_state["seccion_activa"] = "menu"
                         st.rerun()
@@ -1224,9 +1437,8 @@ if seccion == "gym":
             with col_clear:
                 if st.button("🗑️ Descartar", use_container_width=True, help="Descarta el borrador completo de la rutina sin guardar"):
                     limpiar_borrador_gym()
-                    del st.session_state["gym_editor_df"]
-                    if "gym_ejercicio_idx" in st.session_state:
-                        del st.session_state["gym_ejercicio_idx"]
+                    for k_del in ["gym_editor_df", "gym_dia_activo", "gym_ejercicio_idx"]:
+                        st.session_state.pop(k_del, None)
                     st.rerun()
 
 # ==========================================
