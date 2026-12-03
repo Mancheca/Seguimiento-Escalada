@@ -595,26 +595,30 @@ def guardar_ejercicio_gym_db(fecha, tipo_sesion, bloque, ejercicio, series_data)
         return False
 
 def apply_plotly_dark_theme(fig, title=None, height=360):
-    fig.update_layout(
+    layout_kwargs = dict(
         template="plotly_dark",
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(26,31,41,0.7)",
         font=dict(color="#E2E8F0", family="sans-serif", size=12),
-        margin=dict(l=15, r=15, t=40 if title else 25, b=25),
+        margin=dict(l=15, r=15, t=55, b=35),
         height=height,
-        title=dict(text=title, font=dict(size=14)) if title else None,
         hovermode="closest",
         legend=dict(
             orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="right",
-            x=1,
+            yanchor="top",
+            y=-0.22,
+            xanchor="center",
+            x=0.5,
             bgcolor="rgba(0,0,0,0)"
         )
     )
-    fig.update_xaxes(showgrid=True, gridcolor="rgba(255,255,255,0.08)")
-    fig.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.08)")
+    if title:
+        layout_kwargs["title"] = dict(text=title, font=dict(size=14))
+    elif fig.layout.title and fig.layout.title.text:
+        layout_kwargs["title"] = dict(font=dict(size=14))
+    fig.update_layout(**layout_kwargs)
+    fig.update_xaxes(showgrid=True, gridcolor="rgba(255,255,255,0.08)", automargin=True)
+    fig.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.08)", automargin=True)
     return fig
 
 # ==========================================
@@ -771,7 +775,7 @@ def parsear_json_rutina(json_str):
     df = pd.DataFrame(filas)
     return fecha, tipo_sesion, df
 
-APP_VERSION = "v1.03"
+APP_VERSION = "v1.04"
 
 # ==========================================
 # HEADER DE LA APP
@@ -814,27 +818,27 @@ if seccion == "menu":
     
     c_nav1, c_nav2 = st.columns(2)
     with c_nav1:
-        if st.button(label_gym, use_container_width=True, type="primary"):
+        if st.button(label_gym, width="stretch", type="primary"):
             st.session_state["seccion_activa"] = "gym"
             st.rerun()
     with c_nav2:
-        if st.button("🧗 Rocódromo", use_container_width=True, type="primary"):
+        if st.button("🧗 Rocódromo", width="stretch", type="primary"):
             st.session_state["seccion_activa"] = "climb"
             st.rerun()
 
     c_nav3, c_nav4 = st.columns(2)
     with c_nav3:
-        if st.button("📈 Estadísticas", use_container_width=True, type="secondary"):
+        if st.button("📈 Estadísticas", width="stretch", type="secondary"):
             st.session_state["seccion_activa"] = "stats"
             st.rerun()
     with c_nav4:
-        if st.button("🗂️ Historial", use_container_width=True, type="secondary"):
+        if st.button("🗂️ Historial", width="stretch", type="secondary"):
             st.session_state["seccion_activa"] = "history"
             st.rerun()
 
     # Botón de ayuda para pedir rutinas a Gemini
     st.markdown("<div style='margin-top: 6px;'></div>", unsafe_allow_html=True)
-    if st.button("💡 ¿Cómo pedir una nueva rutina a Gemini?", use_container_width=True):
+    if st.button("💡 ¿Cómo pedir una nueva rutina a Gemini?", width="stretch"):
         st.session_state["seccion_activa"] = "help_gemini"
         st.rerun()
 
@@ -845,7 +849,7 @@ else:
     # Barra de navegación interior: Botón para volver al selector de actividades
     c_back, c_space = st.columns([1.2, 1])
     with c_back:
-        if st.button("⬅️ Cambiar de Actividad", use_container_width=True):
+        if st.button("⬅️ Cambiar de Actividad", width="stretch"):
             st.session_state["seccion_activa"] = "menu"
             st.rerun()
     
@@ -899,7 +903,7 @@ if seccion == "gym":
                     index=0
                 )
 
-                if st.button("🚀 Cargar Rutina Base Post-Vacaciones", use_container_width=True, type="primary"):
+                if st.button("🚀 Cargar Rutina Base Post-Vacaciones", width="stretch", type="primary"):
                     seleccionadas = {
                         "Tracción Vertical": alt_tracc_vert,
                         "Empuje Vertical": alt_emp_vert,
@@ -937,7 +941,7 @@ if seccion == "gym":
                     height=180
                 )
 
-                if st.button("📥 Importar JSON a la Sesión", use_container_width=True):
+                if st.button("📥 Importar JSON a la Sesión", width="stretch"):
                     if json_input.strip():
                         try:
                             f_json, t_json, df_json = parsear_json_rutina(json_input)
@@ -975,7 +979,7 @@ if seccion == "gym":
         with col_hdr_l:
             st.markdown(f"#### 🏋️ {st.session_state.get('gym_tipo_sesion', 'Rutina de Gimnasio')}")
         with col_hdr_r:
-            if st.button("🔄 Cambiar Rutina", use_container_width=True):
+            if st.button("🔄 Cambiar Rutina", width="stretch"):
                 limpiar_borrador_gym()
                 for k_del in ["gym_editor_df", "gym_dia_activo", "gym_ejercicio_idx"]:
                     st.session_state.pop(k_del, None)
@@ -1063,17 +1067,17 @@ if seccion == "gym":
                 c_top1, c_top2 = st.columns([1.2, 1])
                 with c_top1:
                     if info_ej:
-                        with st.popover("ℹ️ Imagen y técnica", use_container_width=True):
+                        with st.popover("ℹ️ Imagen y técnica", width="stretch"):
                             st.markdown(f"##### 📋 {ej_nom}")
                             img_path = info_ej.get("image")
                             if img_path and os.path.exists(img_path):
-                                st.image(img_path, use_container_width=True)
+                                st.image(img_path, width="stretch")
                             elif "diagram" in info_ej:
-                                st.image(info_ej["diagram"], use_container_width=True)
+                                st.image(info_ej["diagram"], width="stretch")
                             st.info(f"🛡️ **Protección Lumbar L5-S1:**\n\n{info_ej['lumbar_tip']}")
                 with c_top2:
                     if ej_hechas < ej_total:
-                        if st.button(f"✅ Marcar todas ({ej_total}/{ej_total})", key=f"mark_all_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", use_container_width=True):
+                        if st.button(f"✅ Marcar todas ({ej_total}/{ej_total})", key=f"mark_all_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", width="stretch"):
                             for idx_r in indices_ej:
                                 df_sesion.at[idx_r, "hecha"] = True
                                 st.session_state[f"hecha_{rutina_id}_{idx_r}"] = True
@@ -1081,7 +1085,7 @@ if seccion == "gym":
                             guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_sesion, dia_activo=dia_activo_ses)
                             st.rerun()
                     else:
-                        if st.button("↩️ Desmarcar todas", key=f"unmark_all_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", use_container_width=True):
+                        if st.button("↩️ Desmarcar todas", key=f"unmark_all_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", width="stretch"):
                             for idx_r in indices_ej:
                                 df_sesion.at[idx_r, "hecha"] = False
                                 st.session_state[f"hecha_{rutina_id}_{idx_r}"] = False
@@ -1179,7 +1183,7 @@ if seccion == "gym":
                     cnt_label = f"{ej_hechas}/{ej_total}" if ej_hechas > 0 else f"{ej_total}/{ej_total}"
                     btn_txt = f"💾 Guardar {ej_nom} ({cnt_label})" if not esta_guardado else f"🔄 Actualizar {ej_nom} ({cnt_label})"
                     btn_type = "primary" if not esta_guardado else "secondary"
-                    if st.button(btn_txt, key=f"save_btn_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", type=btn_type, use_container_width=True):
+                    if st.button(btn_txt, key=f"save_btn_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", type=btn_type, width="stretch"):
                         # Si el usuario no marcó ninguna serie individualmente, asumimos que completó todas las series
                         guardar_todas = (ej_hechas == 0)
                         series_guardar = []
@@ -1222,7 +1226,7 @@ if seccion == "gym":
                         st.rerun()
 
                 with col_b2:
-                    if st.button("⏭️ Omitir", key=f"skip_btn_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", help="Quitar este ejercicio de la sesión de hoy sin guardarlo", use_container_width=True):
+                    if st.button("⏭️ Omitir", key=f"skip_btn_{prefix}_{rutina_id}_{b_nom}_{ej_nom}", help="Quitar este ejercicio de la sesión de hoy sin guardarlo", width="stretch"):
                         df_nuevo = df_sesion[~mask_ej].reset_index(drop=True)
                         st.session_state["gym_editor_df"] = df_nuevo
                         guardar_borrador_gym(fecha_sesion, tipo_sesion, rutina_id, df_nuevo, dia_activo=dia_activo_ses)
@@ -1282,11 +1286,11 @@ if seccion == "gym":
 
                 with c_prev:
                     st.write("")
-                    st.button("⬅️ Anterior", disabled=(idx_actual == 0), use_container_width=True, key="step_prev_btn", on_click=_on_step_delta, args=(-1,))
+                    st.button("⬅️ Anterior", disabled=(idx_actual == 0), width="stretch", key="step_prev_btn", on_click=_on_step_delta, args=(-1,))
 
                 with c_next:
                     st.write("")
-                    st.button("Siguiente ➡️", disabled=(idx_actual >= total_ejercicios - 1), use_container_width=True, key="step_next_btn", on_click=_on_step_delta, args=(1,))
+                    st.button("Siguiente ➡️", disabled=(idx_actual >= total_ejercicios - 1), width="stretch", key="step_next_btn", on_click=_on_step_delta, args=(1,))
 
                 # Renderizado del ejercicio seleccionado
                 b_curr, ej_curr = ejercicios_unicos[idx_actual]
@@ -1345,7 +1349,7 @@ if seccion == "gym":
                     df_sesion,
                     column_config=column_config,
                     column_order=["hecha", "guardado", "bloque", "ejercicio", "serie", "reps_objetivo", "reps_reales", "peso_kg", "rir", "notas_lumbar"],
-                    use_container_width=True,
+                    width="stretch",
                     num_rows="dynamic",
                     hide_index=True,
                     key=f"gym_live_editor_{rutina_id}"
@@ -1362,7 +1366,7 @@ if seccion == "gym":
 
             with col_save_all:
                 if num_guardados < total_ejercicios:
-                    if st.button("💾 Guardar todos los pendientes", type="secondary", use_container_width=True, help="Guarda en la BD los ejercicios pendientes (respetando las series marcadas como 'Hecha')"):
+                    if st.button("💾 Guardar todos los pendientes", type="secondary", width="stretch", help="Guarda en la BD los ejercicios pendientes (respetando las series marcadas como 'Hecha')"):
                         try:
                             if modo_vista == "💻 Hoja de Cálculo" and edited_df is not None:
                                 df_sesion = edited_df
@@ -1423,7 +1427,7 @@ if seccion == "gym":
 
             with col_finish:
                 btn_fin_type = "primary" if num_guardados > 0 else "secondary"
-                if st.button("🏁 Finalizar Sesión", type=btn_fin_type, use_container_width=True, help="Concluye la sesión. Los ejercicios no realizados no se guardan en la BD."):
+                if st.button("🏁 Finalizar Sesión", type=btn_fin_type, width="stretch", help="Concluye la sesión. Los ejercicios no realizados no se guardan en la BD."):
                     if num_guardados > 0:
                         limpiar_borrador_gym()
                         for k_del in ["gym_editor_df", "gym_dia_activo", "gym_ejercicio_idx"]:
@@ -1435,7 +1439,7 @@ if seccion == "gym":
                         st.warning("⚠️ No has guardado ningún ejercicio todavía. Pulsa 'Guardar' en los que hayas hecho, o 'Descartar' si no vas a entrenar hoy.")
 
             with col_clear:
-                if st.button("🗑️ Descartar", use_container_width=True, help="Descarta el borrador completo de la rutina sin guardar"):
+                if st.button("🗑️ Descartar", width="stretch", help="Descarta el borrador completo de la rutina sin guardar"):
                     limpiar_borrador_gym()
                     for k_del in ["gym_editor_df", "gym_dia_activo", "gym_ejercicio_idx"]:
                         st.session_state.pop(k_del, None)
@@ -1516,7 +1520,7 @@ elif seccion == "climb":
                         sens_b = st.selectbox("🛡️ Control Físico / L5-S1:", SENSACIONES_BOULDER, index=0, key=f"sens_b_{color_nom}")
                         not_b = st.text_input("💬 Notas (opcional):", placeholder="Ej: desplome con talón", key=f"not_b_{color_nom}")
 
-                    if st.button(f"➕ Registrar Bloque {color_nom}", key=f"btn_b_{color_nom}", type="primary", use_container_width=True):
+                    if st.button(f"➕ Registrar Bloque {color_nom}", key=f"btn_b_{color_nom}", type="primary", width="stretch"):
                         registrar_escalada(fecha_climb, "Boulder", color_nom, idx_b, ints_b, res_b, sens_b, not_b)
         else:
             for idx_c, grado_nom in enumerate(GRADOS_CUERDA, start=1):
@@ -1529,7 +1533,7 @@ elif seccion == "climb":
                         sens_c = st.selectbox("🛡️ Control Físico / L5-S1:", SENSACIONES_CUERDA, index=0, key=f"sens_c_{grado_nom}")
                         not_c = st.text_input("💬 Notas (opcional):", placeholder="Ej: reposo en chapa 3", key=f"not_c_{grado_nom}")
 
-                    if st.button(f"➕ Registrar Vía {grado_nom}", key=f"btn_c_{grado_nom}", type="primary", use_container_width=True):
+                    if st.button(f"➕ Registrar Vía {grado_nom}", key=f"btn_c_{grado_nom}", type="primary", width="stretch"):
                         registrar_escalada(fecha_climb, "Cuerda", grado_nom, idx_c, ints_c, res_c, sens_c, not_c)
     else:
         # Formulario estándar
@@ -1553,7 +1557,7 @@ elif seccion == "climb":
                     sensacion_fisica = st.selectbox("🛡️ Control Físico / L5-S1:", SENSACIONES_CUERDA, index=0)
 
             notas_climb = st.text_input("💬 Notas opcionales:", placeholder="Ej: vía con crux al final")
-            submitted = st.form_submit_button("➕ Registrar Pegue / Vía", type="primary", use_container_width=True)
+            submitted = st.form_submit_button("➕ Registrar Pegue / Vía", type="primary", width="stretch")
 
             if submitted:
                 registrar_escalada(fecha_climb, modalidad, grado, orden_dificultad, intentos, resultado, sensacion_fisica, notas_climb)
@@ -1587,8 +1591,8 @@ elif seccion == "climb":
         m1, m2 = st.columns(2)
         total_vias = len(df_hoy)
         total_intentos = int(df_hoy["intentos"].sum())
-        tops = len(df_hoy[df_hoy["resultado"].str.contains("Flash|Top|Encadenad", case=False, na=False)])
-        alertas_l5 = len(df_hoy[df_hoy["sensacion_fisica"].str.contains("Molestia L5-S1", case=False, na=False)])
+        tops = len(df_hoy[df_hoy["resultado"].fillna("").astype(str).str.contains("Flash|Top|Encadenad", case=False, na=False)])
+        alertas_l5 = len(df_hoy[df_hoy["sensacion_fisica"].fillna("").astype(str).str.contains("Molestia L5-S1", case=False, na=False)])
 
         with m1:
             st.markdown(f"""<div class="metric-card"><h4>Pegues Totales</h4><div class="metric-value">{total_vias}</div></div>""", unsafe_allow_html=True)
@@ -1605,11 +1609,11 @@ elif seccion == "climb":
         if modo_resumen_climb == "📱 Tarjetas":
             for _, r_climb in df_hoy.iterrows():
                 id_item = r_climb["id"]
-                mod_item = r_climb["modalidad"]
-                grd_item = r_climb["grado"]
-                res_item = r_climb["resultado"]
-                int_item = r_climb["intentos"]
-                sen_item = r_climb["sensacion_fisica"]
+                mod_item = str(r_climb.get("modalidad") or "")
+                grd_item = str(r_climb.get("grado") or "")
+                res_item = str(r_climb.get("resultado") or "")
+                int_item = int(r_climb.get("intentos") or 1)
+                sen_item = str(r_climb.get("sensacion_fisica") or "")
                 not_item = r_climb.get("notas", "")
 
                 color_hex = HEX_COLORES_BOULDER.get(grd_item, "#3498DB") if mod_item == "Boulder" else "#2ECC71"
@@ -1630,7 +1634,7 @@ elif seccion == "climb":
                     if not_item and str(not_item).strip():
                         st.markdown(f"**Notas:** *{not_item}*")
 
-                    if st.button("🗑️ Eliminar este pegue", key=f"del_pegue_{id_item}", use_container_width=True):
+                    if st.button("🗑️ Eliminar este pegue", key=f"del_pegue_{id_item}", width="stretch"):
                         try:
                             conn_d = get_db_connection()
                             with conn_d:
@@ -1643,7 +1647,7 @@ elif seccion == "climb":
         else:
             st.dataframe(
                 df_hoy.drop(columns=["orden_dificultad"]),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True
             )
     else:
@@ -1663,16 +1667,17 @@ elif seccion == "stats":
     # --- Resumen de Salud Lumbar y Pump ---
     st.markdown("##### 🛡️ Monitor de Salud Lumbar y Fatiga de Antebrazos")
     
-    # Contabilizar alertas
+    # Contabilizar alertas de forma segura frente a nulos
     alertas_lumbar_gym = 0
-    if not df_gym_all.empty:
-        alertas_lumbar_gym = len(df_gym_all[df_gym_all["notas_lumbar"].isin(["Tensión lumbar", "Molestia (Parar)"])])
+    if not df_gym_all.empty and "notas_lumbar" in df_gym_all.columns:
+        alertas_lumbar_gym = len(df_gym_all[df_gym_all["notas_lumbar"].fillna("").astype(str).isin(["Tensión lumbar", "Molestia (Parar)"])])
 
     alertas_lumbar_climb = 0
     alertas_pump_climb = 0
-    if not df_climb_all.empty:
-        alertas_lumbar_climb = len(df_climb_all[df_climb_all["sensacion_fisica"].str.contains("Molestia L5-S1", case=False, na=False)])
-        alertas_pump_climb = len(df_climb_all[df_climb_all["sensacion_fisica"].str.contains("Antebrazos como piedras", case=False, na=False)])
+    if not df_climb_all.empty and "sensacion_fisica" in df_climb_all.columns:
+        sens_str = df_climb_all["sensacion_fisica"].fillna("").astype(str)
+        alertas_lumbar_climb = len(df_climb_all[sens_str.str.contains("Molestia L5-S1", case=False, na=False)])
+        alertas_pump_climb = len(df_climb_all[sens_str.str.contains("Antebrazos como piedras", case=False, na=False)])
 
     total_alertas_l5 = alertas_lumbar_gym + alertas_lumbar_climb
 
@@ -1716,41 +1721,77 @@ elif seccion == "stats":
     # --- SECCIÓN GIMNASIO ---
     st.markdown("##### 🏋️ Evolución en Gimnasio")
     if not df_gym_all.empty:
-        ejercicios_disponibles = sorted(df_gym_all["ejercicio"].unique().tolist())
-        ej_seleccionado = st.selectbox("Selecciona Ejercicio para Analizar:", ejercicios_disponibles)
+        df_gym_clean = df_gym_all.copy()
+        df_gym_clean["ejercicio"] = df_gym_clean["ejercicio"].fillna("Sin nombre").astype(str)
+        df_gym_clean["fecha"] = df_gym_clean["fecha"].fillna("").astype(str)
+        df_gym_clean["peso_kg"] = pd.to_numeric(df_gym_clean["peso_kg"], errors="coerce").fillna(0.0)
+        df_gym_clean["reps_reales"] = pd.to_numeric(df_gym_clean["reps_reales"], errors="coerce").fillna(0)
 
-        df_ej = df_gym_all[df_gym_all["ejercicio"] == ej_seleccionado].copy()
+        ejercicios_disponibles = sorted(df_gym_clean["ejercicio"].unique().tolist())
+        # Seleccionar por defecto un ejercicio con carga (>0 kg) o más registros para mostrar progresión real al entrar
+        default_ej_idx = 0
+        resumen_ej = df_gym_clean.groupby("ejercicio").agg(max_p=("peso_kg", "max"), cnt=("id", "count"))
+        con_peso = resumen_ej[resumen_ej["max_p"] > 0].sort_values(by=["cnt", "max_p"], ascending=False)
+        if not con_peso.empty:
+            ej_top = con_peso.index[0]
+            if ej_top in ejercicios_disponibles:
+                default_ej_idx = ejercicios_disponibles.index(ej_top)
 
-        # Gráfica 1: Peso Máximo por fecha
-        df_max_peso = df_ej.groupby("fecha")["peso_kg"].max().reset_index()
-        fig_peso = px.line(
-            df_max_peso,
-            x="fecha",
-            y="peso_kg",
-            markers=True,
-            title=f"Evolución Peso Máximo (kg) - {ej_seleccionado}",
-            labels={"fecha": "Fecha", "peso_kg": "Peso Máximo (kg)"}
+        ej_seleccionado = st.selectbox(
+            "Selecciona Ejercicio para Analizar:",
+            ejercicios_disponibles,
+            index=default_ej_idx,
+            key="stats_ej_select"
         )
-        fig_peso.update_traces(
-            line=dict(color="#2ECC71", width=3),
-            marker=dict(size=8, color="#2ECC71", symbol="circle")
-        )
-        apply_plotly_dark_theme(fig_peso)
-        st.plotly_chart(fig_peso, use_container_width=True)
 
-        # Gráfica 2: Volumen Total por sesión (peso x reps)
-        df_ej["volumen"] = df_ej["peso_kg"] * df_ej["reps_reales"]
-        df_volumen = df_ej.groupby("fecha")["volumen"].sum().reset_index()
-        fig_vol = px.bar(
-            df_volumen,
-            x="fecha",
-            y="volumen",
-            title=f"Volumen Total por Sesión (Peso x Reps) - {ej_seleccionado}",
-            labels={"fecha": "Fecha", "volumen": "Volumen (kg)"}
-        )
-        fig_vol.update_traces(marker_color="#3498DB")
-        apply_plotly_dark_theme(fig_vol)
-        st.plotly_chart(fig_vol, use_container_width=True)
+        df_ej = df_gym_clean[df_gym_clean["ejercicio"] == ej_seleccionado].copy()
+        plotly_cfg = {"displayModeBar": False, "responsive": True}
+
+        try:
+            # Gráfica 1: Peso Máximo por fecha
+            df_max_peso = df_ej.groupby("fecha", as_index=False)["peso_kg"].max().sort_values("fecha")
+            fig_peso = px.line(
+                df_max_peso,
+                x="fecha",
+                y="peso_kg",
+                markers=True,
+                title=f"Evolución Peso Máximo (kg) - {ej_seleccionado}",
+                labels={"fecha": "Fecha", "peso_kg": "Peso Máximo (kg)"}
+            )
+            fig_peso.update_traces(
+                line=dict(color="#2ECC71", width=3),
+                marker=dict(size=9, color="#2ECC71", symbol="circle")
+            )
+            apply_plotly_dark_theme(fig_peso)
+            fig_peso.update_xaxes(type="category")
+            st.plotly_chart(fig_peso, width="stretch", theme=None, config=plotly_cfg)
+
+            # Gráfica 2: Volumen Total (si hay peso) o Repeticiones Totales (si es peso corporal = 0 kg)
+            if df_ej["peso_kg"].max() > 0:
+                df_ej["volumen"] = df_ej["peso_kg"] * df_ej["reps_reales"]
+                df_volumen = df_ej.groupby("fecha", as_index=False)["volumen"].sum().sort_values("fecha")
+                y_col = "volumen"
+                y_label = "Volumen (kg)"
+                tit_vol = f"Volumen Total por Sesión (Peso × Reps) - {ej_seleccionado}"
+            else:
+                df_volumen = df_ej.groupby("fecha", as_index=False)["reps_reales"].sum().sort_values("fecha")
+                y_col = "reps_reales"
+                y_label = "Repeticiones / Segundos"
+                tit_vol = f"Repeticiones / Tiempo Total por Sesión - {ej_seleccionado}"
+
+            fig_vol = px.bar(
+                df_volumen,
+                x="fecha",
+                y=y_col,
+                title=tit_vol,
+                labels={"fecha": "Fecha", y_col: y_label}
+            )
+            fig_vol.update_traces(marker_color="#3498DB")
+            apply_plotly_dark_theme(fig_vol)
+            fig_vol.update_xaxes(type="category")
+            st.plotly_chart(fig_vol, width="stretch", theme=None, config=plotly_cfg)
+        except Exception as e_g:
+            st.error(f"Error al generar gráficas de gimnasio: {str(e_g)}")
     else:
         st.info("Aún no hay registros de gimnasio para mostrar gráficas.")
 
@@ -1758,64 +1799,77 @@ elif seccion == "stats":
 
     # --- SECCIÓN ROCÓDROMO ---
     st.markdown("##### 🧗 Rendimiento en Escalada")
+    plotly_cfg_climb = {"displayModeBar": False, "responsive": True}
 
-    tab_g_boulder, tab_g_cuerda = st.tabs(["🧗 Gráfica Boulder (Pirámide de Colores)", "🧗 Gráfica Cuerda (Grados Franceses)"])
+    vista_climb_stats = st.radio(
+        "Gráfica de Escalada:",
+        ["🧗 Boulder (Pirámide de Colores)", "🧗 Cuerda (Grados Franceses)"],
+        horizontal=True,
+        key="stats_climb_mode"
+    )
 
-    with tab_g_boulder:
+    if vista_climb_stats == "🧗 Boulder (Pirámide de Colores)":
         df_boulder = df_climb_all[df_climb_all["modalidad"] == "Boulder"].copy()
         if not df_boulder.empty:
-            # Conteo de bloques ordenados estrictamente por COLORES_BOULDER
-            boulder_counts = df_boulder["grado"].value_counts().reindex(COLORES_BOULDER, fill_value=0).reset_index()
-            boulder_counts.columns = ["Color", "Cantidad"]
+            try:
+                conteos = df_boulder["grado"].fillna("").astype(str).value_counts()
+                boulder_counts = pd.DataFrame({
+                    "Color": COLORES_BOULDER,
+                    "Cantidad": [int(conteos.get(c, 0)) for c in COLORES_BOULDER]
+                })
 
-            # Asignar los colores reales
-            bar_colors = [HEX_COLORES_BOULDER.get(c, "#888888") for c in boulder_counts["Color"]]
+                bar_colors = [HEX_COLORES_BOULDER.get(c, "#888888") for c in boulder_counts["Color"]]
 
-            fig_boulder = go.Figure(
-                data=[
-                    go.Bar(
-                        x=boulder_counts["Color"],
-                        y=boulder_counts["Cantidad"],
-                        marker=dict(
-                            color=bar_colors,
-                            line=dict(color="#FFFFFF", width=1)
-                        ),
-                        text=boulder_counts["Cantidad"],
-                        textposition="auto"
-                    )
-                ]
-            )
-            fig_boulder.update_layout(
-                title="Pirámide de Bloques por Color (Dificultad Creciente →)",
-                xaxis_title="Color del Bloque",
-                yaxis_title="Cantidad Escalada",
-                xaxis=dict(categoryorder="array", categoryarray=COLORES_BOULDER)
-            )
-            apply_plotly_dark_theme(fig_boulder)
-            st.plotly_chart(fig_boulder, use_container_width=True)
+                fig_boulder = go.Figure(
+                    data=[
+                        go.Bar(
+                            x=boulder_counts["Color"].tolist(),
+                            y=boulder_counts["Cantidad"].tolist(),
+                            marker=dict(
+                                color=bar_colors,
+                                line=dict(color="#FFFFFF", width=1)
+                            ),
+                            text=boulder_counts["Cantidad"].tolist(),
+                            textposition="auto"
+                        )
+                    ]
+                )
+                fig_boulder.update_layout(
+                    title="Pirámide de Bloques por Color (Dificultad Creciente →)",
+                    xaxis_title="Color del Bloque",
+                    yaxis_title="Cantidad Escalada",
+                    xaxis=dict(categoryorder="array", categoryarray=COLORES_BOULDER)
+                )
+                apply_plotly_dark_theme(fig_boulder)
+                st.plotly_chart(fig_boulder, width="stretch", theme=None, config=plotly_cfg_climb)
+            except Exception as e_b:
+                st.error(f"Error al generar gráfica Boulder: {str(e_b)}")
         else:
             st.info("Aún no hay bloques de Boulder registrados.")
-
-    with tab_g_cuerda:
+    else:
         df_cuerda = df_climb_all[df_climb_all["modalidad"] == "Cuerda"].copy()
         if not df_cuerda.empty:
-            # Barras apiladas por Grado Francés coloreado según Resultado
-            # Asegurar orden exacto de dificultad
-            cuerda_group = df_cuerda.groupby(["grado", "orden_dificultad", "resultado"]).size().reset_index(name="cantidad")
-            cuerda_group = cuerda_group.sort_values(by="orden_dificultad")
+            try:
+                df_cuerda["grado"] = df_cuerda["grado"].fillna("?").astype(str)
+                df_cuerda["resultado"] = df_cuerda["resultado"].fillna("Sin especificar").astype(str)
+                df_cuerda["orden_dificultad"] = pd.to_numeric(df_cuerda["orden_dificultad"], errors="coerce").fillna(0)
+                cuerda_group = df_cuerda.groupby(["grado", "orden_dificultad", "resultado"]).size().reset_index(name="cantidad")
+                cuerda_group = cuerda_group.sort_values(by="orden_dificultad")
 
-            fig_cuerda = px.bar(
-                cuerda_group,
-                x="grado",
-                y="cantidad",
-                color="resultado",
-                title="Vías de Cuerda por Grado y Resultado",
-                labels={"grado": "Grado Francés", "cantidad": "Número de Vías", "resultado": "Estilo / Resultado"},
-                category_orders={"grado": GRADOS_CUERDA}
-            )
-            apply_plotly_dark_theme(fig_cuerda)
-            fig_cuerda.update_layout(barmode="stack")
-            st.plotly_chart(fig_cuerda, use_container_width=True)
+                fig_cuerda = px.bar(
+                    cuerda_group,
+                    x="grado",
+                    y="cantidad",
+                    color="resultado",
+                    title="Vías de Cuerda por Grado y Resultado",
+                    labels={"grado": "Grado Francés", "cantidad": "Número de Vías", "resultado": "Estilo / Resultado"},
+                    category_orders={"grado": GRADOS_CUERDA}
+                )
+                apply_plotly_dark_theme(fig_cuerda)
+                fig_cuerda.update_layout(barmode="stack")
+                st.plotly_chart(fig_cuerda, width="stretch", theme=None, config=plotly_cfg_climb)
+            except Exception as e_c:
+                st.error(f"Error al generar gráfica Cuerda: {str(e_c)}")
         else:
             st.info("Aún no hay vías de Cuerda registradas.")
 
@@ -1838,11 +1892,11 @@ elif seccion == "history":
 
     with subtab_h_gym:
         st.write(f"**Total series registradas:** {len(df_gym)}")
-        st.dataframe(df_gym, use_container_width=True, hide_index=True)
+        st.dataframe(df_gym, width="stretch", hide_index=True)
 
     with subtab_h_climb:
         st.write(f"**Total vías/bloques registrados:** {len(df_climb)}")
-        st.dataframe(df_climb, use_container_width=True, hide_index=True)
+        st.dataframe(df_climb, width="stretch", hide_index=True)
 
     with subtab_manage:
         st.markdown("##### 📥 Descargar Copias de Seguridad (.CSV)")
@@ -1856,7 +1910,7 @@ elif seccion == "history":
                 data=csv_gym,
                 file_name=f"gym_backup_{today_str}.csv",
                 mime="text/csv",
-                use_container_width=True
+                width="stretch"
             )
 
         with c_csv2:
@@ -1866,7 +1920,7 @@ elif seccion == "history":
                 data=csv_climb,
                 file_name=f"escalada_backup_{today_str}.csv",
                 mime="text/csv",
-                use_container_width=True
+                width="stretch"
             )
 
         st.markdown("---")
@@ -1880,7 +1934,7 @@ elif seccion == "history":
         with del_col3:
             st.write("")
             st.write("")
-            if st.button("🗑️ Eliminar Registro", type="secondary", use_container_width=True):
+            if st.button("🗑️ Eliminar Registro", type="secondary", width="stretch"):
                 try:
                     conn = get_db_connection()
                     with conn:
