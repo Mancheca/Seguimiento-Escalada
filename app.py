@@ -176,6 +176,97 @@ GUIA_EJERCICIOS = {
         "image": "assets/exercises/patada_gluteo_polea.jpg",
         "focus": "Glúteo aislado",
         "lumbar_tip": "Sujétate bien a la torre con el torso ligeramente inclinado. La pierna viaja hacia atrás por acción pura del glúteo; no arquees la espalda al patear."
+    },
+    # --- Ciclo 2 Meses: Agarre, Antebrazos, Piernas y Antagonistas L5-S1 ---
+    "Press Pallof en Polea": {
+        "image": "assets/exercises/press_pallof.jpg",
+        "focus": "Core anti-rotación y estabilidad pélvica",
+        "lumbar_tip": "Rodillas semiflexionadas y glúteos activos. Resiste el giro de la polea al extender los brazos sin rotar ni arquear la zona lumbar."
+    },
+    "Step-Up Alto al Cajón": {
+        "image": "assets/exercises/step_up_alto.jpg",
+        "focus": "Fuerza-resistencia unilateral de pie alto en escalada",
+        "lumbar_tip": "Empuja desde el talón de la pierna elevada sin impulsarte con el pie de abajo ni redondear la espalda baja al subir."
+    },
+    "Curl Femoral Sentado": {
+        "image": "assets/exercises/curl_femoral_sentado.jpg",
+        "focus": "Isquiotibiales específicos para taloneos (heel hooks)",
+        "lumbar_tip": "Pega bien la zona lumbar al respaldo y bloquea la almohadilla sobre los muslos; ofrece cero fuerza de cizalla en L5-S1."
+    },
+    "Puente Glúteo Unilateral": {
+        "image": "assets/exercises/puente_gluteo_unilateral.jpg",
+        "focus": "Cadera, isquios y potencia en taloneos unilaterales",
+        "lumbar_tip": "Empuja el suelo con el talón manteniendo la pelvis completamente nivelada. Sube hasta alinear cadera y tronco sin hiperextender la espalda baja."
+    },
+    "Gemelos en Prensa": {
+        "image": "assets/exercises/gemelos_prensa.jpg",
+        "focus": "Resistencia de gemelo y sóleo para regletas de pie",
+        "lumbar_tip": "Espalda y sacro pegados al asiento en todo momento, rodillas casi extendidas pero sin bloquear; carga nula sobre la columna."
+    },
+    "Gemelos Sentado": {
+        "image": "assets/exercises/gemelos_sentado.jpg",
+        "focus": "Sóleo para pies pequeños en placa y adherencia",
+        "lumbar_tip": "Mantén el torso erguido sin encorvarte hacia adelante; realiza una pausa de 1 segundo arriba y abajo sin rebotes."
+    },
+    "Press Inclinado Mancuernas": {
+        "image": "assets/exercises/press_inclinado_mancuernas.jpg",
+        "focus": "Empuje antagonista para salud de pectoral y hombro",
+        "lumbar_tip": "Banco inclinado a 30° con los pies firmes en el suelo. Mantén las costillas bajas para evitar despegar la zona lumbar del respaldo."
+    },
+    "Flexiones Controladas": {
+        "image": "assets/exercises/flexiones_controladas.jpg",
+        "focus": "Empuje antagonista y estabilidad escapular (serrato)",
+        "lumbar_tip": "Aprieta abdomen y glúteos en bloque desde los talones hasta la cabeza; no dejes que la cadera caiga hacia L5-S1."
+    },
+    "Face Pull en Polea": {
+        "image": "assets/exercises/face_pull.jpg",
+        "focus": "Rotadores externos y salud de hombros de escalador",
+        "lumbar_tip": "Lleva la cuerda hacia la frente separando las manos. Costillas abajo y abdomen firme para no compensar arqueando la lumbar."
+    },
+    "Cuelgue Activo en Barra (Dead Hang)": {
+        "image": "assets/exercises/cuelgue_activo_barra.jpg",
+        "focus": "Resistencia de agarre abierto y descompresión lumbar",
+        "lumbar_tip": "Hombros ligeramente deprimidos (activos) y piernas suavemente adelantadas (hollow). ¡Excelente para descomprimir el disco L5-S1!"
+    },
+    "Paseo del Granjero (Farmer's Walk)": {
+        "image": "assets/exercises/paseo_granjero.jpg",
+        "focus": "Resistencia de antebrazos/manos y estabilidad lateral",
+        "lumbar_tip": "Usa carga moderada y simétrica en ambas manos. Camina con pasos cortos, pecho alto y abdomen bloqueado sin inclinarte a los lados."
+    },
+    "Pinza de Discos (Plate Pinch)": {
+        "image": "assets/exercises/pinza_discos.jpg",
+        "focus": "Fuerza-resistencia de pulgar y mano en pinzas/volúmenes",
+        "lumbar_tip": "Sostén dos discos lisos juntos a los lados con hombros encajados atrás y postura neutra, evitando inclinar el tronco."
+    },
+    "Curl de Dedos (Finger Curls)": {
+        "image": "assets/exercises/curl_dedos.jpg",
+        "focus": "Flexores profundos de dedos y antebrazo",
+        "lumbar_tip": "Sentado con antebrazos apoyados en los muslos o banco (cero tensión lumbar). Deja rodar la mancuerna hasta las puntas y cierra controlado."
+    },
+    "Curl de Muñeca Flexores": {
+        "image": "assets/exercises/curl_muneca_flexores.jpg",
+        "focus": "Resistencia de flexores de antebrazo",
+        "lumbar_tip": "Antebrazos totalmente apoyados sobre el banco plano con espalda recta; sube y baja la carga de forma lenta sin tirones."
+    },
+    "Extensión de Muñeca (Antagonista)": {
+        "image": "assets/exercises/extension_muneca_antagonista.jpg",
+        "focus": "Extensores antagonistas anti-pump y prevención de epicondilitis",
+        "lumbar_tip": "Peso ligero con antebrazos apoyados en banco; eleva el dorso de la mano controlado manteniendo la espalda neutra."
+    },
+    "Curl Martillo Mancuernas": {
+        "image": "assets/exercises/curl_martillo.jpg",
+        "focus": "Braquiorradial y estabilidad del codo en bloqueos",
+        "lumbar_tip": "Realízalo sentado con respaldo o de pie con glúteos y abdomen firmes; cero balanceo lumbar para subir las mancuernas."
+    },
+    "Curl Inverso (Braquiorradial)": {
+        "image": "assets/exercises/curl_inverso.jpg",
+        "focus": "Braquiorradial y extensores de antebrazo",
+        "lumbar_tip": "Agarre prono ligero con codos pegados a los costados. Mantén la pelvis neutra y evita hiperextender la espalda baja."
+    },
+    "Rodillo de Muñeca (Wrist Roller)": {
+        "image": "assets/exercises/rodillo_muneca.jpg",
+        "focus": "Capilarización y resistencia extrema al pump de antebrazos",
+        "lumbar_tip": "Mantén los codos cerca del cuerpo (o apoyados en un rack) para no fatigar hombros ni compensar arqueando la lumbar."
     }
 }
 
@@ -199,13 +290,45 @@ def obtener_info_ejercicio(nombre_ej):
         if k.lower() in nom_lower or nom_lower in k.lower():
             return v
 
-    # Patrones frecuentes de ejercicios
+    # Patrones frecuentes de ejercicios (orden específico antes que genérico)
+    if any(w in nom_lower for w in ["pallof"]):
+        return GUIA_EJERCICIOS.get("Press Pallof en Polea")
     if any(w in nom_lower for w in ["deadbug", "dead bug"]):
         return GUIA_EJERCICIOS.get("Deadbug Estático")
     if any(w in nom_lower for w in ["bird", "dog", "cuadrupedia", "superman"]):
         return GUIA_EJERCICIOS.get("Bird-Dog Controlado")
     if any(w in nom_lower for w in ["plancha", "plank", "side bridge"]):
         return GUIA_EJERCICIOS.get("Plancha Lateral")
+    if any(w in nom_lower for w in ["cuelgue", "dead hang", "hang"]):
+        return GUIA_EJERCICIOS.get("Cuelgue Activo en Barra (Dead Hang)")
+    if any(w in nom_lower for w in ["granjero", "farmer"]):
+        return GUIA_EJERCICIOS.get("Paseo del Granjero (Farmer's Walk)")
+    if any(w in nom_lower for w in ["pinza", "pinch"]):
+        return GUIA_EJERCICIOS.get("Pinza de Discos (Plate Pinch)")
+    if any(w in nom_lower for w in ["dedos", "finger"]):
+        return GUIA_EJERCICIOS.get("Curl de Dedos (Finger Curls)")
+    if any(w in nom_lower for w in ["extensión de muñeca", "extension de muneca", "extensor"]):
+        return GUIA_EJERCICIOS.get("Extensión de Muñeca (Antagonista)")
+    if any(w in nom_lower for w in ["rodillo", "roller"]):
+        return GUIA_EJERCICIOS.get("Rodillo de Muñeca (Wrist Roller)")
+    if any(w in nom_lower for w in ["muñeca", "muneca", "wrist"]):
+        return GUIA_EJERCICIOS.get("Curl de Muñeca Flexores")
+    if any(w in nom_lower for w in ["martillo", "hammer"]):
+        return GUIA_EJERCICIOS.get("Curl Martillo Mancuernas")
+    if any(w in nom_lower for w in ["inverso", "reverse curl"]):
+        return GUIA_EJERCICIOS.get("Curl Inverso (Braquiorradial)")
+    if any(w in nom_lower for w in ["face pull", "facepull", "rotador"]):
+        return GUIA_EJERCICIOS.get("Face Pull en Polea")
+    if any(w in nom_lower for w in ["flexión", "flexion", "flexiones", "push-up", "pushup"]):
+        return GUIA_EJERCICIOS.get("Flexiones Controladas")
+    if "inclinado" in nom_lower or ("pecho" in nom_lower and "press" in nom_lower):
+        return GUIA_EJERCICIOS.get("Press Inclinado Mancuernas")
+    if any(w in nom_lower for w in ["step", "cajón", "cajon"]):
+        return GUIA_EJERCICIOS.get("Step-Up Alto al Cajón")
+    if any(w in nom_lower for w in ["femoral", "leg curl"]):
+        return GUIA_EJERCICIOS.get("Curl Femoral Sentado")
+    if any(w in nom_lower for w in ["gemelo", "calf", "sóleo", "soleo", "talón", "talon"]):
+        return GUIA_EJERCICIOS.get("Gemelos en Prensa")
     if any(w in nom_lower for w in ["jalón", "jalon", "pulldown", "lat pull"]):
         return GUIA_EJERCICIOS.get("Jalón al Pecho")
     if any(w in nom_lower for w in ["dominada", "pull-up", "chin-up"]):
@@ -222,7 +345,7 @@ def obtener_info_ejercicio(nombre_ej):
         return GUIA_EJERCICIOS.get("Goblet Squat")
     if any(w in nom_lower for w in ["glúteo", "gluteo", "puente", "bridge", "thrust"]):
         return GUIA_EJERCICIOS.get("Puente Glúteos")
-    if any(w in nom_lower for w in ["isquio", "femoral", "extension", "extensión"]):
+    if any(w in nom_lower for w in ["isquio", "extension", "extensión"]):
         return GUIA_EJERCICIOS.get("Extensión Banco 45º")
 
     # Si es un ejercicio nuevo sin imagen precargada, dar guía de seguridad L5-S1
@@ -660,6 +783,33 @@ def obtener_ultimo_peso_ejercicio(nombre_ej, serie_num=None):
         pass
     return None
 
+def _generar_filas_ejercicio(bloque, nombre, series, reps_obj, reps_default, peso_default=0.0, usar_historial=True):
+    """Construye las filas de series para un ejercicio con pre-relleno opcional desde el historial."""
+    filas = []
+    for s in range(1, series + 1):
+        peso_final = float(peso_default)
+        reps_final = int(reps_default)
+        if usar_historial:
+            ult = obtener_ultimo_peso_ejercicio(nombre, s)
+            if ult:
+                if ult.get("peso_kg") is not None and (peso_default == 0.0 or ult["peso_kg"] > 0):
+                    peso_final = float(ult["peso_kg"])
+                if ult.get("reps_reales") is not None and ult["reps_reales"] > 0:
+                    reps_final = int(ult["reps_reales"])
+        filas.append({
+            "bloque": bloque,
+            "ejercicio": nombre,
+            "serie": s,
+            "reps_objetivo": str(reps_obj),
+            "reps_reales": reps_final,
+            "peso_kg": peso_final,
+            "rir": 2,
+            "notas_lumbar": "OK - Sin molestia",
+            "hecha": False,
+            "guardado": False
+        })
+    return filas
+
 def generar_rutina_base_l5s1(alternativas_seleccionadas):
     """
     Genera la estructura de filas para el Bloque 1 (Activación) y Bloque 2 (Fuerza),
@@ -674,38 +824,52 @@ def generar_rutina_base_l5s1(alternativas_seleccionadas):
         {"nombre": "Plancha Lateral", "series": 3, "reps_obj": "25s", "reps_reales": 25, "peso_kg": 0.0}
     ]
     for ej in b1_ejercicios:
-        for s in range(1, ej["series"] + 1):
-            filas.append({
-                "bloque": "Bloque 1 (Activación Lumbar)",
-                "ejercicio": ej["nombre"],
-                "serie": s,
-                "reps_objetivo": ej["reps_obj"],
-                "reps_reales": ej["reps_reales"],
-                "peso_kg": ej["peso_kg"],
-                "rir": 2,
-                "notas_lumbar": "OK - Sin molestia",
-                "hecha": False,
-                "guardado": False
-            })
+        filas.extend(_generar_filas_ejercicio(
+            "Bloque 1 (Activación Lumbar)", ej["nombre"], ej["series"],
+            ej["reps_obj"], ej["reps_reales"], ej["peso_kg"], usar_historial=False
+        ))
 
     # Bloque 2: Fuerza con alternativas seguras y memoria de peso previo
     for cat, ej_nombre in alternativas_seleccionadas.items():
-        for s in range(1, 4):  # 3 series estándar
-            ult = obtener_ultimo_peso_ejercicio(ej_nombre, s)
-            peso_previo = float(ult["peso_kg"]) if (ult and ult["peso_kg"] is not None) else 0.0
-            reps_previas = int(ult["reps_reales"]) if (ult and ult["reps_reales"] is not None) else 10
-            filas.append({
-                "bloque": f"Bloque 2 ({cat})",
-                "ejercicio": ej_nombre,
-                "serie": s,
-                "reps_objetivo": "8-10",
-                "reps_reales": reps_previas,
-                "peso_kg": peso_previo,
-                "rir": 2,
-                "notas_lumbar": "OK - Sin molestia",
-                "hecha": False,
-                "guardado": False
-            })
+        filas.extend(_generar_filas_ejercicio(
+            f"Bloque 2 ({cat})", ej_nombre, 3, "8-10", 10, 0.0, usar_historial=True
+        ))
+
+    return pd.DataFrame(filas)
+
+def generar_rutina_ciclo_2_meses(alternativas_seleccionadas):
+    """
+    Genera la rutina Full Body de 2 meses orientada a fuerza-resistencia en escalada
+    (énfasis especial en antebrazos, manos/agarre y piernas) con protección L5-S1.
+    """
+    filas = []
+
+    # Bloque 1: Activación Core L5-S1
+    filas.extend(_generar_filas_ejercicio(
+        "Bloque 1 (Activación Core L5-S1)", "Press Pallof en Polea", 3, "10/lado", 10, 0.0, usar_historial=True
+    ))
+    filas.extend(_generar_filas_ejercicio(
+        "Bloque 1 (Activación Core L5-S1)", "Deadbug Estático", 2, "8", 8, 0.0, usar_historial=False
+    ))
+
+    # Especificación por categoría: (bloque_titulo, reps_obj, reps_default)
+    spec_categorias = {
+        "Pierna Unilateral (Pie Alto)": ("Bloque 2 (Piernas Resistencia)", "12-15", 12),
+        "Isquios y Glúteo (Taloneos)": ("Bloque 2 (Piernas Resistencia)", "12-15", 12),
+        "Gemelos / Sóleo (Pies Pequeños)": ("Bloque 2 (Piernas Resistencia)", "15", 15),
+        "Tracción (Espalda)": ("Bloque 3 (Torso & Antagonistas)", "10-12", 10),
+        "Empuje (Antagonista)": ("Bloque 3 (Torso & Antagonistas)", "10-12", 10),
+        "Hombros (Estabilidad)": ("Bloque 3 (Torso & Antagonistas)", "12-15", 12),
+        "Resistencia de Agarre": ("Bloque 4 (Antebrazos y Manos)", "30-45s", 35),
+        "Flexores Antebrazo / Dedos": ("Bloque 4 (Antebrazos y Manos)", "12-15", 12),
+        "Antagonista Antebrazo (Codos)": ("Bloque 4 (Antebrazos y Manos)", "15", 15),
+    }
+
+    for cat, ej_nombre in alternativas_seleccionadas.items():
+        bloque_tit, reps_obj, reps_def = spec_categorias.get(cat, ("Bloque General", "12", 12))
+        filas.extend(_generar_filas_ejercicio(
+            f"{bloque_tit} · {cat}", ej_nombre, 3, reps_obj, reps_def, 0.0, usar_historial=True
+        ))
 
     return pd.DataFrame(filas)
 
@@ -745,7 +909,7 @@ def parsear_json_rutina(json_str):
         tip_custom = ej.get("lumbar_tip") or ej.get("consejo_lumbar") or ej.get("tip")
         focus_custom = ej.get("focus") or ej.get("enfoque")
         if img_custom or tip_custom or focus_custom:
-            info_prev = GUIA_EJERCICIOS.get(nombre, {})
+            info_prev = obtener_info_ejercicio(nombre) or {}
             GUIA_EJERCICIOS[nombre] = {
                 "image": img_custom or info_prev.get("image"),
                 "diagram": img_custom or info_prev.get("diagram"),
@@ -753,29 +917,14 @@ def parsear_json_rutina(json_str):
                 "lumbar_tip": tip_custom or info_prev.get("lumbar_tip", "Mantener pelvis neutra y activar el core.")
             }
 
-        for s in range(1, series + 1):
-            # Comprobar si el usuario ya tiene un historial previo registrado para este ejercicio
-            ult = obtener_ultimo_peso_ejercicio(nombre, s)
-            peso_final = float(ult["peso_kg"]) if (ult and ult["peso_kg"] > 0) else peso_json
-            reps_final = int(ult["reps_reales"]) if (ult and ult["reps_reales"] > 0) else reps_reales
-
-            filas.append({
-                "bloque": bloque,
-                "ejercicio": nombre,
-                "serie": s,
-                "reps_objetivo": reps_obj,
-                "reps_reales": reps_final,
-                "peso_kg": peso_final,
-                "rir": 2,
-                "notas_lumbar": "OK - Sin molestia",
-                "hecha": False,
-                "guardado": False
-            })
+        filas.extend(_generar_filas_ejercicio(
+            bloque, nombre, series, reps_obj, reps_reales, peso_json, usar_historial=True
+        ))
 
     df = pd.DataFrame(filas)
     return fecha, tipo_sesion, df
 
-APP_VERSION = "v1.04"
+APP_VERSION = "v1.05"
 
 # ==========================================
 # HEADER DE LA APP
@@ -869,60 +1018,158 @@ if seccion == "gym":
         col_opt1, col_opt2 = st.columns([1, 1])
 
         with col_opt1:
-            with st.expander("⚡ Plantilla Base Post-Vacaciones (L5-S1)", expanded=True):
-                st.write("**Selector de Alternativas de Fuerza (Bloque 2):**")
-                
-                alt_tracc_vert = st.selectbox(
-                    "1. Tracción Vertical:",
-                    ["Jalón al Pecho", "Dominadas Asistidas", "Jalón Estrecho"],
-                    index=0
-                )
-                alt_emp_vert = st.selectbox(
-                    "2. Empuje Vertical:",
-                    ["Press Hombros Sentado Mancuernas", "Press Máquina", "Press Half-Kneeling"],
-                    index=0
-                )
-                alt_tracc_horiz = st.selectbox(
-                    "3. Tracción Horizontal:",
-                    ["Remo Mancuerna Apoyado", "Remo Polea Baja", "Remo Pecho Apoyado"],
-                    index=0
-                )
-                alt_pierna_uni = st.selectbox(
-                    "4. Pierna Unilateral:",
-                    ["Sentadilla Búlgara", "Zancada Atrás", "Prensa Unilateral"],
-                    index=0
-                )
-                alt_pierna_base = st.selectbox(
-                    "5. Pierna Base:",
-                    ["Goblet Squat", "Prensa Horizontal", "Sentadilla Fitball"],
-                    index=0
-                )
-                alt_cadena_post = st.selectbox(
-                    "6. Cadena Posterior:",
-                    ["Extensión Banco 45º", "Puente Glúteos", "Patada Glúteo Polea"],
-                    index=0
-                )
+            plantilla_elegida = st.radio(
+                "Elige tu plantilla de entrenamiento:",
+                [
+                    "🔥 Ciclo 2 Meses: Agarre, Antebrazos & Piernas (Recomendado)",
+                    "⚡ Plantilla Base Post-Vacaciones (L5-S1)"
+                ],
+                index=0,
+                key="gym_plantilla_selector"
+            )
 
-                if st.button("🚀 Cargar Rutina Base Post-Vacaciones", width="stretch", type="primary"):
-                    seleccionadas = {
-                        "Tracción Vertical": alt_tracc_vert,
-                        "Empuje Vertical": alt_emp_vert,
-                        "Tracción Horizontal": alt_tracc_horiz,
-                        "Pierna Unilateral": alt_pierna_uni,
-                        "Pierna Base": alt_pierna_base,
-                        "Cadena Posterior": alt_cadena_post
-                    }
-                    df_base = generar_rutina_base_l5s1(seleccionadas)
-                    f_hoy = str(datetime.date.today())
-                    t_ses = "Rutina Base Post-Vacaciones (L5-S1)"
-                    r_id = st.session_state.get("gym_rutina_id", 0) + 1
-                    st.session_state["gym_dia_activo"] = f_hoy
-                    st.session_state["gym_fecha"] = f_hoy
-                    st.session_state["gym_tipo_sesion"] = t_ses
-                    st.session_state["gym_editor_df"] = df_base
-                    st.session_state["gym_rutina_id"] = r_id
-                    guardar_borrador_gym(f_hoy, t_ses, r_id, df_base, dia_activo=f_hoy)
-                    st.rerun()
+            if plantilla_elegida == "🔥 Ciclo 2 Meses: Agarre, Antebrazos & Piernas (Recomendado)":
+                with st.expander("🔥 Ciclo 2 Meses: Full Body Resistencia Escalada (L5-S1)", expanded=True):
+                    st.caption("Incluye Bloque 1 automático: **Press Pallof en Polea** (3×10/lado) + **Deadbug Estático** (2×8).")
+
+                    st.markdown("**🦵 Bloque 2 · Piernas (Resistencia 12-15 reps):**")
+                    c2m_pierna_uni = st.selectbox(
+                        "1. Pierna Unilateral (Pie Alto):",
+                        ["Step-Up Alto al Cajón", "Sentadilla Búlgara", "Zancada Atrás"],
+                        index=0,
+                        key="c2m_p_uni"
+                    )
+                    c2m_isquios = st.selectbox(
+                        "2. Isquios y Glúteo (Taloneos):",
+                        ["Curl Femoral Sentado", "Puente Glúteo Unilateral", "Extensión Banco 45º"],
+                        index=0,
+                        key="c2m_isq"
+                    )
+                    c2m_gemelos = st.selectbox(
+                        "3. Gemelos / Sóleo (Pies Pequeños):",
+                        ["Gemelos en Prensa", "Gemelos Sentado"],
+                        index=0,
+                        key="c2m_gem"
+                    )
+
+                    st.markdown("**🧗 Bloque 3 · Torso & Antagonistas:**")
+                    c2m_traccion = st.selectbox(
+                        "4. Tracción (Espalda):",
+                        ["Remo Pecho Apoyado", "Jalón al Pecho", "Remo Polea Baja"],
+                        index=0,
+                        key="c2m_trac"
+                    )
+                    c2m_empuje = st.selectbox(
+                        "5. Empuje (Antagonista):",
+                        ["Press Inclinado Mancuernas", "Flexiones Controladas", "Press Máquina"],
+                        index=0,
+                        key="c2m_emp"
+                    )
+                    c2m_hombros = st.selectbox(
+                        "6. Hombros (Estabilidad):",
+                        ["Face Pull en Polea", "Press Half-Kneeling"],
+                        index=0,
+                        key="c2m_hom"
+                    )
+
+                    st.markdown("**✊ Bloque 4 · Antebrazos, Manos y Agarre:**")
+                    c2m_agarre = st.selectbox(
+                        "7. Resistencia de Agarre (30-45s):",
+                        ["Cuelgue Activo en Barra (Dead Hang)", "Paseo del Granjero (Farmer's Walk)", "Pinza de Discos (Plate Pinch)"],
+                        index=0,
+                        key="c2m_aga"
+                    )
+                    c2m_flexores = st.selectbox(
+                        "8. Flexores Antebrazo / Dedos (12-15 reps):",
+                        ["Curl de Dedos (Finger Curls)", "Curl de Muñeca Flexores", "Rodillo de Muñeca (Wrist Roller)"],
+                        index=0,
+                        key="c2m_flex"
+                    )
+                    c2m_antag_ant = st.selectbox(
+                        "9. Antagonista Antebrazo (Codos, 15 reps):",
+                        ["Extensión de Muñeca (Antagonista)", "Curl Martillo Mancuernas", "Curl Inverso (Braquiorradial)"],
+                        index=0,
+                        key="c2m_ant"
+                    )
+
+                    if st.button("🚀 Cargar Rutina Ciclo 2 Meses", width="stretch", type="primary"):
+                        sel_2m = {
+                            "Pierna Unilateral (Pie Alto)": c2m_pierna_uni,
+                            "Isquios y Glúteo (Taloneos)": c2m_isquios,
+                            "Gemelos / Sóleo (Pies Pequeños)": c2m_gemelos,
+                            "Tracción (Espalda)": c2m_traccion,
+                            "Empuje (Antagonista)": c2m_empuje,
+                            "Hombros (Estabilidad)": c2m_hombros,
+                            "Resistencia de Agarre": c2m_agarre,
+                            "Flexores Antebrazo / Dedos": c2m_flexores,
+                            "Antagonista Antebrazo (Codos)": c2m_antag_ant,
+                        }
+                        df_2m = generar_rutina_ciclo_2_meses(sel_2m)
+                        f_hoy = str(datetime.date.today())
+                        t_ses = "Ciclo 2M: Agarre, Antebrazos & Piernas (L5-S1)"
+                        r_id = st.session_state.get("gym_rutina_id", 0) + 1
+                        st.session_state["gym_dia_activo"] = f_hoy
+                        st.session_state["gym_fecha"] = f_hoy
+                        st.session_state["gym_tipo_sesion"] = t_ses
+                        st.session_state["gym_editor_df"] = df_2m
+                        st.session_state["gym_rutina_id"] = r_id
+                        guardar_borrador_gym(f_hoy, t_ses, r_id, df_2m, dia_activo=f_hoy)
+                        st.rerun()
+            else:
+                with st.expander("⚡ Plantilla Base Post-Vacaciones (L5-S1)", expanded=True):
+                    st.write("**Selector de Alternativas de Fuerza (Bloque 2):**")
+                    
+                    alt_tracc_vert = st.selectbox(
+                        "1. Tracción Vertical:",
+                        ["Jalón al Pecho", "Dominadas Asistidas", "Jalón Estrecho"],
+                        index=0
+                    )
+                    alt_emp_vert = st.selectbox(
+                        "2. Empuje Vertical:",
+                        ["Press Hombros Sentado Mancuernas", "Press Máquina", "Press Half-Kneeling"],
+                        index=0
+                    )
+                    alt_tracc_horiz = st.selectbox(
+                        "3. Tracción Horizontal:",
+                        ["Remo Mancuerna Apoyado", "Remo Polea Baja", "Remo Pecho Apoyado"],
+                        index=0
+                    )
+                    alt_pierna_uni = st.selectbox(
+                        "4. Pierna Unilateral:",
+                        ["Sentadilla Búlgara", "Zancada Atrás", "Prensa Unilateral"],
+                        index=0
+                    )
+                    alt_pierna_base = st.selectbox(
+                        "5. Pierna Base:",
+                        ["Goblet Squat", "Prensa Horizontal", "Sentadilla Fitball"],
+                        index=0
+                    )
+                    alt_cadena_post = st.selectbox(
+                        "6. Cadena Posterior:",
+                        ["Extensión Banco 45º", "Puente Glúteos", "Patada Glúteo Polea"],
+                        index=0
+                    )
+
+                    if st.button("🚀 Cargar Rutina Base Post-Vacaciones", width="stretch", type="primary"):
+                        seleccionadas = {
+                            "Tracción Vertical": alt_tracc_vert,
+                            "Empuje Vertical": alt_emp_vert,
+                            "Tracción Horizontal": alt_tracc_horiz,
+                            "Pierna Unilateral": alt_pierna_uni,
+                            "Pierna Base": alt_pierna_base,
+                            "Cadena Posterior": alt_cadena_post
+                        }
+                        df_base = generar_rutina_base_l5s1(seleccionadas)
+                        f_hoy = str(datetime.date.today())
+                        t_ses = "Rutina Base Post-Vacaciones (L5-S1)"
+                        r_id = st.session_state.get("gym_rutina_id", 0) + 1
+                        st.session_state["gym_dia_activo"] = f_hoy
+                        st.session_state["gym_fecha"] = f_hoy
+                        st.session_state["gym_tipo_sesion"] = t_ses
+                        st.session_state["gym_editor_df"] = df_base
+                        st.session_state["gym_rutina_id"] = r_id
+                        guardar_borrador_gym(f_hoy, t_ses, r_id, df_base, dia_activo=f_hoy)
+                        st.rerun()
 
         with col_opt2:
             with st.expander("🤖 Importador JSON (Generado por IA)", expanded=False):
